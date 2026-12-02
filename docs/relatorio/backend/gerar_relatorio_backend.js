@@ -30,29 +30,53 @@ const COR = {
   parcial: "FFF1D1", parcialTexto: "7A5300",
   nao: "ECEEF1", naoTexto: "44505C",
   codigo: "F4F5F7",
-  revisar: "FFF4C2",
 };
 const FONTE = "Calibri";
 const MONO = "Courier New";
 const LARGURA = 9638; // A4 com margens de 2 cm, em DXA
 
+// ---------- Numeração de tabelas e figuras ----------
+// A ordem abaixo é a ordem em que aparecem no documento; o texto usa [[T:chave]] e [[F:chave]].
+const ORDEM_TAB = [
+  "escopo", "rnf", "manifestos", "stack", "convencoes", "config", "simulador", "endpoints",
+  "codigos", "tabelas", "perfis", "praticas", "limitacoes", "integracoes", "ambientes", "ci",
+  "piramide", "validacao", "malha", "cronograma", "marcos", "divida", "pendencias", "anexos",
+];
+const ORDEM_FIG = ["fluxo", "arquitetura", "simulador", "swagger", "er", "comparacao", "cronograma"];
+const DEFINIDAS = { T: [], F: [] };
+
+function numerar(texto) {
+  return texto.replace(/\[\[(T|F):([a-z_]+)\]\]/g, (_, tipo, chave) => {
+    const ordem = tipo === "T" ? ORDEM_TAB : ORDEM_FIG;
+    const i = ordem.indexOf(chave);
+    if (i < 0) throw new Error(`referência desconhecida: ${tipo}:${chave}`);
+    return String(i + 1);
+  });
+}
+
+function registrar(texto) {
+  const m = texto.match(/^(Tabela|Figura) \[\[(T|F):([a-z_]+)\]\] —/);
+  if (!m) throw new Error(`rótulo sem numeração automática: ${texto}`);
+  DEFINIDAS[m[2]].push(m[3]);
+}
+
 // ---------- Auxiliares ----------
-const t = (texto, opts = {}) => new TextRun({ text: texto, font: FONTE, ...opts });
+const t = (texto, opts = {}) => new TextRun({ text: numerar(texto), font: FONTE, ...opts });
 const b = (texto, opts = {}) => t(texto, { bold: true, ...opts });
-const mono = (texto, opts = {}) => new TextRun({ text: texto, font: MONO, size: 18, ...opts });
+const mono = (texto, opts = {}) => new TextRun({ text: numerar(texto), font: MONO, size: 18, ...opts });
 
 function p(conteudo, opts = {}) {
   const children = typeof conteudo === "string" ? [t(conteudo)] : conteudo;
   return new Paragraph({
     children,
     alignment: AlignmentType.JUSTIFIED,
-    spacing: { after: 120, line: 288 },
+    spacing: { after: 110, line: 276 },
     ...opts,
   });
 }
 
 const TITULOS = [];
-function h1(texto, novaPagina = true) {
+function h1(texto, novaPagina = false) {
   TITULOS.push(texto);
   return new Paragraph({
     heading: HeadingLevel.HEADING_1,
@@ -95,6 +119,7 @@ function legenda(texto) {
 }
 
 function rotuloTabela(texto) {
+  registrar(texto);
   return new Paragraph({
     keepNext: true,
     spacing: { before: 200, after: 80 },
@@ -108,6 +133,7 @@ function dimensoesPng(caminho) {
 }
 
 function figura(arquivo, larguraPol, textoLegenda, novaPagina = false) {
+  registrar(textoLegenda);
   const caminho = path.join(IMG, arquivo);
   const { largura, altura } = dimensoesPng(caminho);
   const w = Math.round(larguraPol * 96);
@@ -123,7 +149,7 @@ function figura(arquivo, larguraPol, textoLegenda, novaPagina = false) {
           type: "png",
           data: fs.readFileSync(caminho),
           transformation: { width: w, height: h },
-          altText: { title: textoLegenda, description: textoLegenda, name: arquivo },
+          altText: { title: numerar(textoLegenda), description: numerar(textoLegenda), name: arquivo },
         }),
       ],
     }),
@@ -203,7 +229,7 @@ function blocoCodigo(linhas) {
     (linha, i) =>
       new Paragraph({
         shading: { type: ShadingType.CLEAR, color: "auto", fill: COR.codigo },
-        spacing: { before: i === 0 ? 80 : 0, after: i === linhas.length - 1 ? 160 : 0, line: 240 },
+        spacing: { before: i === 0 ? 80 : 0, after: i === linhas.length - 1 ? 140 : 0, line: 204 },
         indent: { left: 160, right: 160 },
         keepLines: true,
         keepNext: i < linhas.length - 1,
@@ -237,9 +263,6 @@ function quadro(titulo, linhas, fundo = COR.faixa) {
   });
 }
 
-// Trecho proposto pela redação a partir das funções de cada integrante: a equipe deve confirmar.
-const revisar = (texto) =>
-  quadro("Texto a revisar pela equipe", [texto], COR.revisar);
 
 // ---------- Dados do projeto ----------
 const EQUIPE = [
@@ -316,7 +339,7 @@ function sumario() {
 // ---------- 1 ----------
 function secao1() {
   return [
-    h1("1. Objetivo do Documento"),
+    h1("1. Objetivo do Documento", true),
     p("Este relatório documenta a camada de servidor (back-end) do MVP do Sistema de Gestão Semafórica Adaptativa (GSA): os frameworks e bibliotecas utilizados, a arquitetura interna, a API, o banco de dados, os mecanismos de segurança, as integrações, a infraestrutura de execução, a estratégia de testes e o histórico de desenvolvimento."),
     p("O documento foi escrito para ser autocontido. Um leitor técnico que não participou do projeto deve conseguir, apenas com este relatório e com o repositório oficial, entender a arquitetura, reproduzir o ambiente de execução e dar continuidade ao desenvolvimento. Por isso, cada afirmação sobre o código indica o arquivo ou o comando em que pode ser conferida."),
     quadro("Escopo e convenções do documento", [
@@ -339,7 +362,7 @@ function secao2() {
     item("Processamento contínuo", "verificação periódica de ausência de leituras e publicação de eventos em tempo real para o painel."),
     item("Integração", "recebimento das contagens enviadas pelo sistema de detecção (YOLO) por meio da API REST."),
     h2("2.2 Escopo do back-end"),
-    rotuloTabela("Tabela 1 — Escopo do back-end"),
+    rotuloTabela("Tabela [[T:escopo]] — Escopo do back-end"),
     tabela(
       [
         { titulo: "Responsabilidade", largura: 2900 },
@@ -370,7 +393,7 @@ function secao2() {
     p("A comunicação entre as camadas foi definida como API REST com corpo JSON, complementada por Server-Sent Events (SSE) para atualização em tempo real. Os consumidores da API são: o sistema de detecção de veículos (envio de leituras), o painel web ao vivo servido em /painel, o simulador visual em /simulador, a documentação interativa (Swagger UI) e operadores ou administradores que usam a API diretamente."),
     p("O contrato principal — o lote de leituras do requisito RF04 — foi fixado no documento de requisitos e implementado na fase 4 do cronograma (21/09 a 28/09/2026). As mudanças posteriores foram aditivas: campos como regraTemporizacao, estagio, modoOperacao e grauSaturacao entraram na versão 1.1 com valores padrão no banco (migração 0003), de modo que clientes antigos continuaram funcionando. Não há versionamento por URL; a política adotada está na seção 6.4."),
     h2("2.4 Requisitos não funcionais considerados"),
-    rotuloTabela("Tabela 2 — Requisitos não funcionais e evidências"),
+    rotuloTabela("Tabela [[T:rnf]] — Requisitos não funcionais e evidências"),
     tabela(
       [
         { titulo: "Aspecto", largura: 1900 },
@@ -435,11 +458,11 @@ function secao3() {
     ]),
     h2("3.3 Fluxo de trabalho no Git"),
     p([t("A branch "), mono("main"), t(" guarda a versão estável, destinada ao deploy. A branch "), mono("dev"), t(" concentra a integração do desenvolvimento: as mudanças chegam a ela por pull request de branches "), mono("feature/<assunto>"), t(" ou "), mono("fix/<assunto>"), t(" e seguem de "), mono("dev"), t(" para "), mono("main"), t(" por pull request revisado por outro integrante, com a integração contínua aprovada antes do merge. O fluxo está descrito na seção “Fluxo de trabalho no Git” do README.")]),
-    p([t("O repositório foi recriado em 26/11/2026. Nessa ocasião, o histórico anterior foi consolidado no commit "), mono("chore: initial commit"), t(", e o simulador visual entrou em seguida, em 27/11/2026, no commit "), mono("feat: add closed-loop traffic simulator served at /simulador/"), t(". O detalhamento das fases anteriores está na seção 12, reconstituído a partir do cronograma e dos relatórios parcial e final.")]),
+    p([t("O repositório foi recriado em 26/11/2026. Nessa ocasião, o histórico anterior foi consolidado no commit "), mono("chore: initial commit"), t(", e o simulador visual entrou em seguida, em 27/11/2026, no commit "), mono("feat: add closed-loop traffic simulator served at /simulador/"), t(". Em 02/12/2026, os ajustes desta entrega — relatório, CI, anexos da API e correção de testes — entraram na branch "), mono("dev"), t(". O detalhamento das fases anteriores está na seção 12, reconstituído a partir do cronograma e dos relatórios parcial e final.")]),
     h2("3.4 Padrão de commits"),
     p([t("A partir da recriação do repositório, a equipe adotou o padrão Conventional Commits (CONVENTIONAL COMMITS, 2019), com os prefixos "), mono("feat:"), t(", "), mono("fix:"), t(", "), mono("docs:"), t(", "), mono("test:"), t(" e "), mono("chore:"), t(". Cada commit deve corresponder a uma mudança coesa — uma funcionalidade, uma correção ou um ajuste de documentação — com o código, os testes e a documentação afetados juntos.")]),
     h2("3.5 Gestão de dependências e versões"),
-    rotuloTabela("Tabela 3 — Manifestos de dependências"),
+    rotuloTabela("Tabela [[T:manifestos]] — Manifestos de dependências"),
     tabela(
       [
         { titulo: "Arquivo", largura: 2600 },
@@ -471,8 +494,8 @@ function secao3() {
 function secao4() {
   return [
     h1("4. Stack Técnico do Back-end"),
-    p("A stack foi escolhida no início do projeto — Python, FastAPI, SQLAlchemy, SQLite/PostgreSQL, Pydantic e Swagger/OpenAPI — e complementada ao longo do desenvolvimento pelas ferramentas da Tabela 4."),
-    rotuloTabela("Tabela 4 — Inventário do stack de back-end"),
+    p("A stack foi escolhida no início do projeto — Python, FastAPI, SQLAlchemy, SQLite/PostgreSQL, Pydantic e Swagger/OpenAPI — e complementada ao longo do desenvolvimento pelas ferramentas da Tabela [[T:stack]]."),
+    rotuloTabela("Tabela [[T:stack]] — Inventário do stack de back-end"),
     tabela(
       [
         { titulo: "Categoria", largura: 1700 },
@@ -493,7 +516,7 @@ function secao4() {
         ["Hash de senhas", "hashlib (biblioteca padrão)", "—", "PBKDF2-HMAC-SHA256 sem dependência extra (seção 8.3)"],
         ["Cliente HTTP", "httpx", "0.28.1", "Ponte do simulador para a API e scripts"],
         ["Testes", "pytest + pytest-cov + httpx2", "9.1.1 / 7.1.0 / 2.16.2", "Testes unitários e de integração pelo TestClient, com cobertura"],
-        ["Testes do simulador", "node --test (Node.js)", "22", "Executor de testes nativo do Node, sem dependências"],
+        ["Testes do simulador", [mono("node --test", { size: 16 }), t(" (Node.js)", { size: 18 })], "22", "Executor de testes nativo do Node, sem dependências"],
         ["Qualidade", "Ruff", "0.16.10", "Lint e formatação em uma só ferramenta"],
         ["Banco de dados", "SQLite / PostgreSQL", "3 / 16", "SQLite no desenvolvimento e nos testes; PostgreSQL no docker compose, no CI e no deploy"],
         ["Contêineres", "Docker + docker compose", "—", "Imagem python:3.11-slim com usuário sem privilégios; API + PostgreSQL com um comando"],
@@ -514,9 +537,9 @@ function secao5() {
   return [
     h1("5. Arquitetura e Organização Interna"),
     h2("5.1 Padrão arquitetural"),
-    p("O back-end é um monólito modular organizado em camadas: rotas (controllers) → serviços (regras de negócio) → repositórios (acesso a dados) → banco, com o motor de cálculo isolado como lógica pura, sem dependência de banco nem de HTTP. A Figura 1 mostra o caminho de uma requisição; a Figura 2, os módulos e os clientes da API."),
-    ...figura("fluxo_requisicao.png", 6.6, "Figura 1 — Fluxo de uma requisição: da rota à persistência, com autenticação, validação e tratamento de erros"),
-    ...figura("arquitetura.png", 5.4, "Figura 2 — Arquitetura em camadas da API, clientes e canal de eventos"),
+    p("O back-end é um monólito modular organizado em camadas: rotas (controllers) → serviços (regras de negócio) → repositórios (acesso a dados) → banco, com o motor de cálculo isolado como lógica pura, sem dependência de banco nem de HTTP. A Figura [[F:fluxo]] mostra o caminho de uma requisição; a Figura [[F:arquitetura]], os módulos e os clientes da API."),
+    ...figura("fluxo_requisicao.png", 6.6, "Figura [[F:fluxo]] — Fluxo de uma requisição: da rota à persistência, com autenticação, validação e tratamento de erros"),
+    ...figura("arquitetura.png", 5.4, "Figura [[F:arquitetura]] — Arquitetura em camadas da API, clientes e canal de eventos"),
     h2("5.2 Fluxo de uma requisição"),
     p("O envio de um lote de leituras (POST /cruzamentos/{id}/leituras) percorre todas as camadas:"),
     bullet([b("Roteamento: "), t("o Uvicorn entrega a requisição ao FastAPI, que identifica a rota em app/api/routes/leituras.py.")]),
@@ -531,7 +554,7 @@ function secao5() {
     item("Cálculo", "fica em app/motor, que recebe estruturas simples (EntradaVia) e devolve o resultado — testável sem banco e reaproveitado pela simulação e pelo simulador."),
     item("Persistência", "fica nos repositórios, únicos módulos que montam consultas SQLAlchemy."),
     h2("5.4 Padrões e convenções internas"),
-    rotuloTabela("Tabela 5 — Convenções da API e do código"),
+    rotuloTabela("Tabela [[T:convencoes]] — Convenções da API e do código"),
     tabela(
       [
         { titulo: "Tema", largura: 2000 },
@@ -551,7 +574,7 @@ function secao5() {
     ),
     h2("5.5 Configuração e ambientes"),
     p("A configuração é lida por pydantic-settings (app/core/config.py) de variáveis de ambiente com prefixo GSA_ ou do arquivo .env. Valores inválidos impedem a inicialização (por exemplo, limites de fluxo fora de ordem). Os parâmetros do algoritmo são lidos do ambiente apenas na primeira execução; depois passam a ser editados pela API e gravados no banco."),
-    rotuloTabela("Tabela 6 — O que muda entre os ambientes"),
+    rotuloTabela("Tabela [[T:config]] — O que muda entre os ambientes"),
     tabela(
       [
         { titulo: "Item", largura: 2200 },
@@ -564,10 +587,31 @@ function secao5() {
         ["Segredo JWT", "Do .env ou aleatório a cada início", "Gerado pelos testes", "Gerado pela plataforma"],
         ["Dados", "scripts.seed com senhas de demonstração", "Fixtures por teste", "Seed com senhas por variável de ambiente"],
         ["Servidor", "uvicorn --reload", "TestClient (sem rede)", "Contêiner Docker, porta $PORT"],
-        ["Simulador", "python -m simulador (banco próprio)", "Testado pela ponte e por node --test", "Desligado"],
+        ["Simulador", "python -m simulador (banco próprio)", [t("Testado pela ponte e por ", { size: 18 }), mono("node --test", { size: 16 })], "Desligado"],
       ],
       { zebra: true, formatar: (v, j) => (j === 0 ? { negrito: true } : null) },
     ),
+    h2("5.6 Simulador visual: o back-end em malha fechada"),
+    p("Além do painel, a API pode servir em /simulador um simulador visual de tráfego — um gêmeo digital do cruzamento de demonstração B. Ele não tem algoritmo de temporização próprio: os semáforos simulados executam os ciclos que o motor do GSA calcula a partir das contagens produzidas pelos próprios veículos simulados. O simulador exercita, assim, o back-end inteiro — recebimento de leituras, cálculo do ciclo, modo de segurança e eventos — em malha fechada, sem câmera real."),
+    rotuloTabela("Tabela [[T:simulador]] — Componentes do simulador visual"),
+    tabela(
+      [
+        { titulo: "Componente", largura: 1700 },
+        { titulo: "Onde roda", largura: 1900 },
+        { titulo: "Função", largura: 6038 },
+      ],
+      [
+        ["Modelo de tráfego", "Navegador (simulador/web/js)", "Veículos pelo Intelligent Driver Model (TREIBER; HENNECKE; HELBING, 2000), com passo de 0,05 s; carros, motos, ônibus e caminhões na proporção 78/12/4/6%; chegadas de Poisson reproduzíveis pela semente; descarga de cerca de 1.800 veículos/h por faixa, o fluxo de saturação do GSA"],
+        ["Câmera sintética", "Navegador", "Duas vezes por segundo, gera para cada veículo visível uma detecção no formato YOLO + ByteTrack: id persistente, classe COCO, caixa normalizada e confiança"],
+        ["Ponte com o GSA", "Servidor (simulador/servidor.py), no processo da API", "Filtra a confiança (0,3), conta veículos distintos por zona com deteccao.zonas — o mesmo código do contador YOLO — e, a cada janela de intervaloContagem segundos simulados, envia o lote a POST /cruzamentos/{id}/leituras com a chave do detector"],
+        ["Controlador semafórico", "Navegador", "Converte o cicloGerado em estágios com o agrupamento do próprio motor e aplica o plano novo só no fim do ciclo em andamento; recusa planos que abram movimentos conflitantes ou violem os tempos cadastrados; sem resposta do GSA por duas janelas e um ciclo, volta ao plano fixo local"],
+        ["Interface", "Navegador (Canvas 2D)", "Cruzamento visto de cima a 60 quadros/s, caixas e zonas da câmera, velocidade de 1× a 10×, cenários (horário, fluxo por via, congestionamento, falha de câmera) e modo comparativo com tempo fixo"],
+      ],
+      { zebra: true, formatar: (v, j) => (j === 0 ? { negrito: true } : null) },
+    ),
+    p("O servidor do simulador tem rotas próprias em /simulador/api — estado, configuração do cruzamento, plano fixo de comparação, sessões de câmera e envio de quadros —, que não fazem parte do contrato da API do GSA nem do Swagger. Ele só é montado com GSA_SIMULADOR_HABILITADO=1; o comando python -m simulador o liga com um banco de demonstração próprio (gsa_simulador.db), aplica as migrações, popula o seed e gera uma chave de detector que fica apenas no servidor. Como a rota de quadros envia leituras sem pedir login, o simulador fica desligado por padrão e restrito à demonstração (seção 8.6).", { spacing: { before: 120, after: 110, line: 276 } }),
+    p("As janelas de contagem correm em tempo simulado: a 10×, uma janela de 90 segundos simulados fecha a cada 9 segundos reais e continua representando 90 segundos, de modo que a conversão da regra de Webster (q = veículos × 3600 / intervaloContagem) permanece correta em qualquer velocidade. A validação feita com o simulador está na seção 11.8."),
+    ...figura("simulador.png", 6.2, "Figura [[F:simulador]] — Simulador visual no pico da manhã: semáforos comandados pelo GSA, detecções sintéticas no formato YOLO + ByteTrack e, no painel lateral, o plano em execução e o próximo"),
   ];
 }
 
@@ -620,7 +664,7 @@ function secao6() {
     p("A API segue o estilo REST, com recursos identificados por URL, métodos HTTP com semântica padrão e corpo JSON. A escolha se deve à natureza dos clientes: o sistema de detecção envia um lote a cada intervalo de contagem e o painel consulta recursos bem definidos, sem necessidade de consultas flexíveis que justificassem GraphQL. Para o tempo real, em vez de WebSockets, foi usado Server-Sent Events (WHATWG, [2026]): a comunicação é apenas do servidor para o navegador, o protocolo é HTTP comum e o navegador reconecta sozinho."),
     h2("6.2 Inventário de endpoints"),
     p("A API expõe 38 operações, todas concluídas e documentadas no Swagger. Na coluna Auth, “Não” indica consulta aberta; “Token”, qualquer usuário logado; “Operador”, perfis operador ou administrador; “Admin.”, apenas administrador; “Chave ou token”, a chave X-API-Key do sistema de detecção ou um usuário logado."),
-    rotuloTabela("Tabela 7 — Inventário de endpoints (versão 1.2.0)"),
+    rotuloTabela("Tabela [[T:endpoints]] — Inventário de endpoints (versão 1.2.0)"),
     tabela(
       [
         { titulo: "Método", largura: 950 },
@@ -639,7 +683,7 @@ function secao6() {
     item("Corpo", "JSON com chaves em camelCase (application/json); o login usa formulário (application/x-www-form-urlencoded), como define o fluxo password do OAuth2 (HARDT, 2012), e devolve access_token, token_type e expires_in."),
     item("Cabeçalhos", "Authorization: Bearer <token> para usuários; X-API-Key: <chave> para o sistema de detecção; GET /eventos responde com Content-Type: text/event-stream."),
     item("Erros", "corpo único {status, erro, mensagem, detalhes}, com a lista de campos rejeitados em detalhes quando há erro de validação."),
-    rotuloTabela("Tabela 8 — Códigos de status utilizados"),
+    rotuloTabela("Tabela [[T:codigos]] — Códigos de status utilizados"),
     tabela(
       [
         { titulo: "Código", largura: 1100 },
@@ -660,8 +704,7 @@ function secao6() {
     p([t("A API não usa prefixo de versão na URL. A versão aparece no documento OpenAPI (info.version = 1.2.0) e em GET /health. A política de compatibilidade adotada é: mudanças aditivas (novos campos opcionais, novos endpoints) entram sem nova versão, desde que os clientes existentes continuem funcionando, como ocorreu na versão 1.1; uma mudança incompatível exigiria publicar as rotas novas sob "), mono("/v2"), t(" e manter as atuais durante um período de transição. Até a versão 1.2.0 não houve mudança incompatível.")]),
     h2("6.5 Documentação automática"),
     p([t("O FastAPI gera a especificação OpenAPI 3.1 (SWAGGER, 2021) a partir das rotas e dos schemas. Com a API em execução, a documentação fica em "), mono("/docs"), t(" (Swagger UI, com o botão Authorize para login e chave de API), "), mono("/redoc"), t(" e "), mono("/openapi.json"), t(". Uma cópia estática da especificação e uma coleção do Postman gerada a partir dela estão em "), mono("docs/api/"), t(" e são regeneradas por "), mono("python -m scripts.exportar_api"), t(".")]),
-    ...figura("swagger_v12_parte1.png", 5.2, "Figura 3 — Swagger UI da versão 1.2.0 (parte 1): autenticação, cruzamentos, vias e semáforos; o cadeado indica rota protegida", true),
-    ...figura("swagger_v12_parte2.png", 5.2, "Figura 4 — Swagger UI (parte 2): leituras, ciclos, consultas, parâmetros, falhas, tempo real e sistema", true),
+    ...figura("swagger_v12_endpoints.png", 6.6, "Figura [[F:swagger]] — Swagger UI da versão 1.2.0: as 38 operações, agrupadas por tag; o cadeado indica rota protegida"),
     h2("6.6 Exemplos"),
     p("Os exemplos completos de requisição e resposta dos principais grupos de endpoints — autenticação, leituras com geração de ciclo, consultas e cadastros, incluindo respostas de erro — estão no Apêndice A. Todos foram capturados da API em execução, sobre o banco de demonstração."),
   ];
@@ -677,8 +720,8 @@ function secao7() {
     item("PostgreSQL 16", "no docker compose, no CI e no deploy previsto, por suportar escrita concorrente, ser o padrão dos provedores de nuvem e oferecer transações robustas."),
     p("O volume esperado no MVP é pequeno: cada cruzamento gera um lote a cada 90 segundos (cerca de 960 lotes e um ciclo por lote a cada 24 horas). A suíte completa de testes e as migrações foram executadas nos dois SGBDs (seção 11.7)."),
     h2("7.2 Modelo de dados"),
-    ...figura("er.png", 6.6, "Figura 5 — Diagrama ER simplificado: tabelas, chaves e cardinalidades (linhas tracejadas indicam relação opcional ou derivada)"),
-    rotuloTabela("Tabela 9 — Tabelas do banco"),
+    ...figura("er.png", 6.6, "Figura [[F:er]] — Diagrama ER simplificado: tabelas, chaves e cardinalidades (linhas tracejadas indicam relação opcional ou derivada)"),
+    rotuloTabela("Tabela [[T:tabelas]] — Tabelas do banco"),
     tabela(
       [
         { titulo: "Tabela", largura: 2300 },
@@ -726,7 +769,7 @@ function secao8() {
     item("Renovação e logout", "não há refresh token nem revogação: ao expirar o token, o usuário faz login de novo; o logout consiste em o cliente descartar o token, que continua válido até expirar."),
     item("Sistema de detecção", "autentica-se com o cabeçalho X-API-Key, comparado com GSA_CHAVE_API_DETECCAO em tempo constante (hmac.compare_digest). Sem chave configurada no servidor, nenhuma chave é aceita."),
     h2("8.2 Autorização"),
-    rotuloTabela("Tabela 10 — Perfis e permissões"),
+    rotuloTabela("Tabela [[T:perfis]] — Perfis e permissões"),
     tabela(
       [
         { titulo: "Quem", largura: 2300 },
@@ -750,7 +793,7 @@ function secao8() {
     item("SQL injection", "todas as consultas passam pelo SQLAlchemy com parâmetros vinculados; não há SQL montado por concatenação de texto."),
     item("XSS", "a API devolve apenas JSON. O painel e o simulador inserem dados na página com textContent e elementos criados por código, sem innerHTML."),
     h2("8.5 Boas práticas adicionais"),
-    rotuloTabela("Tabela 11 — Práticas de segurança: situação real"),
+    rotuloTabela("Tabela [[T:praticas]] — Práticas de segurança: situação real"),
     tabela(
       [
         { titulo: "Prática", largura: 2400 },
@@ -770,7 +813,7 @@ function secao8() {
     ),
     h2("8.6 Vulnerabilidades e limitações conhecidas"),
     p("As limitações abaixo foram aceitas conscientemente para o MVP; o plano de mitigação está na seção 14.4."),
-    rotuloTabela("Tabela 12 — Limitações de segurança aceitas"),
+    rotuloTabela("Tabela [[T:limitacoes]] — Limitações de segurança aceitas"),
     tabela(
       [
         { titulo: "Limitação", largura: 3300 },
@@ -794,8 +837,8 @@ function secao8() {
 function secao9() {
   return [
     h1("9. APIs Externas e Integrações"),
-    p("O back-end não consome APIs pagas nem serviços de terceiros em tempo de execução: todas as integrações são de entrada (sistemas que chamam a API do GSA) ou de infraestrutura. A Tabela 13 lista o que o projeto utiliza de fora."),
-    rotuloTabela("Tabela 13 — Inventário de integrações externas"),
+    p("O back-end não consome APIs pagas nem serviços de terceiros em tempo de execução: todas as integrações são de entrada (sistemas que chamam a API do GSA) ou de infraestrutura. A Tabela [[T:integracoes]] lista o que o projeto utiliza de fora."),
+    rotuloTabela("Tabela [[T:integracoes]] — Inventário de integrações externas"),
     tabela(
       [
         { titulo: "Serviço", largura: 1900 },
@@ -827,7 +870,7 @@ function secao10() {
   return [
     h1("10. Deploy, Infraestrutura e Ambientes"),
     h2("10.1 Ambientes"),
-    rotuloTabela("Tabela 14 — Ambientes de execução"),
+    rotuloTabela("Tabela [[T:ambientes]] — Ambientes de execução"),
     tabela(
       [
         { titulo: "Ambiente", largura: 1900 },
@@ -847,7 +890,7 @@ function secao10() {
     h2("10.2 Plataforma de deploy"),
     p("A plataforma escolhida para a publicação é o Render, por três motivos: executa a mesma imagem Docker usada no desenvolvimento e no CI; oferece PostgreSQL gerenciado; e permite descrever todo o ambiente em um arquivo versionado (render.yaml), em que a própria plataforma gera os segredos (GSA_JWT_SEGREDO, GSA_CHAVE_API_DETECCAO e as senhas do seed). Para o volume do MVP, um plano gratuito é suficiente; a desvantagem é que serviços gratuitos podem hibernar quando ficam sem acesso. Até a data deste relatório, a publicação não foi realizada; o render.yaml e a imagem estão prontos e a imagem é testada pelo CI."),
     h2("10.3 Pipeline de CI/CD"),
-    rotuloTabela("Tabela 15 — Jobs do workflow .github/workflows/ci.yml"),
+    rotuloTabela("Tabela [[T:ci]] — Jobs do workflow .github/workflows/ci.yml"),
     tabela(
       [
         { titulo: "Job", largura: 3000 },
@@ -860,7 +903,7 @@ function secao10() {
       ],
       { formatar: (v, j) => (j === 0 ? { negrito: true } : null) },
     ),
-    p("Os gatilhos são push nas branches main e dev e qualquer pull request. A etapa de deploy contínuo não está automatizada: a publicação no Render, quando feita, seguirá a branch main. O workflow estava presente no histórico anterior à recriação do repositório, com os quatro jobs aprovados em 24/11/2026; na recriação ele havia ficado de fora e foi restaurado nesta entrega, com a medição de cobertura e o Node.js 22 acrescentados — a primeira execução no repositório recriado ocorre na publicação desta versão."),
+    p("Os gatilhos são push nas branches main e dev e qualquer pull request. A etapa de deploy contínuo não está automatizada: a publicação no Render, quando feita, seguirá a branch main. O workflow estava presente no histórico anterior à recriação do repositório, com os quatro jobs aprovados em 24/11/2026; na recriação ele havia ficado de fora e foi restaurado em 02/12/2026, com a medição de cobertura e o Node.js 22 acrescentados. A primeira execução no repositório recriado, na branch dev, aprovou os quatro jobs."),
     h2("10.4 Containerização"),
     item("Dockerfile", "imagem python:3.11-slim, dependências de requirements.txt, código da API, migrações, scripts, simulação, detecção e simulador; usuário sem privilégios; inicia por scripts/iniciar.sh (migrações, seed opcional e Uvicorn em $PORT)."),
     item("docker-compose.yml", "API + PostgreSQL 16 com volume persistente e health check do banco; exige GSA_JWT_SEGREDO e GSA_CHAVE_API_DETECCAO no .env e publica a porta 8000."),
@@ -877,7 +920,7 @@ function secao11() {
     h1("11. Testes e Qualidade do Back-end"),
     h2("11.1 Estratégia de testes"),
     p("A estratégia segue a pirâmide de testes: muitos testes unitários rápidos na base (motor de cálculo e lógica pura), testes de integração das rotas com banco real no meio e poucos testes ponta a ponta no topo. Os testes de integração usam o TestClient do FastAPI, que executa a aplicação inteira — dependências, validação, serviços e banco — sem rede."),
-    rotuloTabela("Tabela 16 — Pirâmide de testes"),
+    rotuloTabela("Tabela [[T:piramide]] — Pirâmide de testes"),
     tabela(
       [
         { titulo: "Camada", largura: 2000 },
@@ -890,9 +933,10 @@ function secao11() {
         ["Unitários — apoio", "pytest", "27", "Zonas do detector (16), configuração (4), simulação (3), segurança (2) e canal de eventos (2)"],
         ["Integração — rotas e banco", "pytest + TestClient", "52", "Autenticação (10), leituras e ciclos (10), cadastros (8), falhas (6), consultas (5), modos e regras (5), tempo real (5), migrações (2), lote do detector (1)"],
         ["Simulador (ponte e servidor)", "pytest + TestClient", "16", "Configuração, zonas, envio ao GSA, janelas, modo de segurança e planos; inclui o teste que executa os testes JavaScript"],
-        ["Unitários (JavaScript)", "node --test", "39", "Núcleo do simulador: movimento, filas, colisões, controlador, chegadas, câmera e comunicação"],
+        ["Unitários (JavaScript)", [mono("node --test", { size: 16 })], "39", "Núcleo do simulador: movimento, filas, colisões, controlador, chegadas, câmera e comunicação"],
         ["Contrato da API", "Postman / Newman", "8 cenários", "Fluxo principal e erros 400, 401 e 404 contra a API em execução"],
         ["Ponta a ponta", "Playwright (opcional)", "7", "Controles do simulador no navegador; executados só com GSA_TESTE_NAVEGADOR=1"],
+        ["Malha fechada", "simulador/comparar.mjs", "22 cenários", "Simulador sem desenho contra a API real, comparando tempo fixo e GSA (seção 11.8)"],
       ],
       { zebra: true, formatar: (v, j) => (j === 0 ? { negrito: true } : j === 2 ? { alinhamento: AlignmentType.CENTER } : null) },
     ),
@@ -915,9 +959,8 @@ function secao11() {
     bullet("exigência de perfil declarada na rota e visível no Swagger;"),
     bullet("migração criada quando o modelo mudou, testada no SQLite e no PostgreSQL;"),
     bullet("Ruff e pytest sem falhas, CI verde e revisão por outro integrante no pull request."),
-    revisar("Critérios propostos a partir da forma como o código foi construído; a equipe deve confirmar se essa foi a definição de pronto usada."),
     h2("11.7 Resultados da validação de 02/12/2026"),
-    rotuloTabela("Tabela 17 — Execuções de validação"),
+    rotuloTabela("Tabela [[T:validacao]] — Execuções de validação"),
     tabela(
       [
         { titulo: "Verificação", largura: 4300 },
@@ -929,16 +972,52 @@ function secao11() {
         ["pytest em PostgreSQL 16.15", "127 aprovados; arquivo opcional de navegador ignorado"],
         ["Migrações em PostgreSQL 16.15", "upgrade head, check (sem divergência) e downgrade base sem erros"],
         ["Clone limpo seguindo o README", "Instalação, migrações, seed, /health, /docs, /painel e simulador em funcionamento"],
-        ["Testes no clone limpo (versão publicada antes desta entrega)", "126 aprovados e 1 falha: o comando node --test tests/js/ não funciona no Node.js 22; corrigido nesta entrega"],
+        ["Testes no clone limpo (versão publicada antes desta entrega)", [t("126 aprovados e 1 falha: o comando ", { size: 18 }), mono("node --test tests/js/", { size: 16 }), t(" não funciona no Node.js 22; corrigido nesta entrega", { size: 18 })]],
         ["Coleção do Postman (Newman 6.2.3)", "8 requisições, 8 asserções aprovadas"],
         ["Benchmark, SQLite (500 lotes de 4 leituras)", "Lote + ciclo: p50 13,8 ms, p95 20,0 ms; situação: p50 7,0 ms, p95 10,5 ms; 44 lotes/s"],
         ["Benchmark, PostgreSQL 16", "Lote + ciclo: p50 20,2 ms, p95 27,9 ms; situação: p50 10,8 ms, p95 14,8 ms; 31 lotes/s"],
-        ["Imagem Docker", "Não executada nesta validação (sem serviço Docker no ambiente usado); verificada pelo job de CI"],
+        ["Integração contínua (branch dev)", "Quatro jobs aprovados no GitHub Actions, incluindo cobertura mínima e PostgreSQL 16"],
+        ["Imagem Docker", "Aprovada no job de CI (docker compose e /health); não executada no ambiente local da validação"],
         ["Testes no navegador (Playwright)", "Não executados nesta validação (opcionais; exigem o pacote playwright)"],
       ],
       { zebra: true, formatar: (v, j) => (j === 0 ? { negrito: true } : null) },
     ),
     p([t("O benchmark ("), mono("python -m scripts.benchmark --lotes 500"), t(") roda a API em processo, sem rede, em um contêiner Linux com 4 vCPUs; os valores indicam o custo do processamento no servidor, não a latência percebida por um cliente remoto.")], { spacing: { before: 120, after: 120 } }),
+    h2("11.8 Validação em malha fechada com o simulador"),
+    p([t("O script "), mono("simulador/comparar.mjs"), t(" executa o simulador sem desenho, com os mesmos módulos da interface, contra a API real: cada lote enviado gera um ciclo no motor do GSA, que volta para o controlador simulado. No modo comparativo, um único gerador de chegadas alimenta dois cruzamentos — A, com tempo fixo, e B, comandado pelo GSA —, com os veículos chegando nos mesmos instantes e com as mesmas características. O cruzamento A usa um de dois planos calculados pelo próprio motor: o verde igual (o plano fixo de segurança, ciclo de 120 s) ou o plano ajustado à demanda média das 6h às 22h, como um técnico programaria um semáforo convencional. Meia hora simulada roda em cerca de 2 segundos. Em 02/12/2026 foram executados 22 cenários, resumidos na Tabela [[T:malha]].")]),
+    rotuloTabela("Tabela [[T:malha]] — Espera média por veículo atendido, A (tempo fixo) → B (GSA), 30 minutos simulados"),
+    tabela(
+      [
+        { titulo: "Cenário", largura: 3000 },
+        { titulo: "Plano de A", largura: 1900 },
+        { titulo: "Semente 2026", largura: 2369 },
+        { titulo: "Semente 11", largura: 2369 },
+      ],
+      [
+        ["7h", "Verde igual", "18,2 → 7,5 s (−58%)", "15,9 → 7,4 s (−54%)"],
+        ["7h", "Ajustado à média", "7,6 → 7,5 s (−1%)", "6,7 → 7,4 s (+10%)"],
+        ["8h, pico da manhã", "Verde igual", "18,2 → 11,6 s (−37%)", "17,6 → 13,5 s (−23%)"],
+        ["8h, pico da manhã", "Ajustado à média", "44,3 → 11,6 s (−74%)", "53,8 → 13,5 s (−75%)"],
+        ["12h", "Verde igual", "16,9 → 6,5 s (−61%)", "13,7 → 6,1 s (−55%)"],
+        ["12h", "Ajustado à média", "6,0 → 6,5 s (+10%)", "6,0 → 6,1 s (+2%)"],
+        ["18h, pico da tarde", "Verde igual", "18,1 → 8,5 s (−53%)", "18,3 → 15,2 s (−17%)"],
+        ["18h, pico da tarde", "Ajustado à média", "37,0 → 8,5 s (−77%)", "79,9 → 15,2 s (−81%)"],
+        ["6h30 → 9h, relógio avançando (150 min)", "Verde igual", "18,5 → 8,0 s (−57%)", "—"],
+        ["6h30 → 9h, relógio avançando (150 min)", "Ajustado à média", "63,8 → 8,0 s (−87%)", "—"],
+        ["8h, congestionamento ×1,5 na avenida", "Verde igual", "106,5 → 93,2 s (−12%)", "—"],
+        ["8h, zona “faixa de entrada”", "Verde igual", "18,2 → 14,0 s (−23%)", "—"],
+        ["18h, zona “faixa de entrada”", "Verde igual", "18,1 → 17,1 s (−6%)", "—"],
+      ],
+      { zebra: true, formatar: (v, j) => (j === 0 ? { negrito: true } : null) },
+    ),
+    p("Nas linhas sem indicação de zona, a câmera conta a aproximação inteira (configuração padrão). Os percentuais comparam B com A: negativo significa menos espera com o GSA. Os valores de 7h a 18h, do relógio avançando e do congestionamento coincidem exatamente com os publicados no README do repositório, o que confirma que a simulação é determinística para cada semente.", { spacing: { before: 120, after: 110, line: 276 } }),
+    item("Integridade", "em todos os 22 cenários, as chegadas foram idênticas em A e B, nenhuma janela teve erro de envio ao GSA, não houve sobreposição de veículos e nenhum plano calculado pelo GSA foi recusado pelo controlador."),
+    item("Quando o GSA ganha", "nos picos e quando a demanda muda ao longo do tempo: com o relógio avançando das 6h30 às 9h, a espera caiu 87% em relação ao plano ajustado à média, que fica curto no pico."),
+    item("Quando empata", "com demanda estável fora do pico, um plano fixo bem ajustado empata com o GSA ou é ligeiramente melhor (até 10% menos espera às 7h e às 12h)."),
+    item("Congestionamento", "a redução da espera é menor (12%), mas o GSA atendeu 5% mais veículos (2.229 contra 2.116) e reduziu a fila máxima de 343 para 259 veículos."),
+    item("Desenho da zona", "com a faixa de entrada no lugar da aproximação inteira, a redução às 18h caiu de 53% para 6%, porque a câmera deixa de perceber a fila acumulada (seção 13.1)."),
+    p("Os números vêm de demanda sintética e de um modelo de simulação: comparam estratégias sob as mesmas chegadas e não substituem a medição em campo."),
+    ...figura("simulador_comparacao.png", 5.4, "Figura [[F:comparacao]] — Modo comparativo do simulador: cruzamento A com tempo fixo e B com o GSA, alimentados pelas mesmas chegadas"),
   ];
 }
 
@@ -946,8 +1025,8 @@ function secao11() {
 function secao12() {
   return [
     h1("12. Cronograma e Histórico de Desenvolvimento"),
-    p("O projeto começou em 03/09/2026 (semana S1) e foi organizado em oito fases técnicas, cada uma com um responsável principal e apoio dos demais integrantes. A Tabela 18 compara o planejado com o realizado; a Figura 6 mostra a linha do tempo."),
-    rotuloTabela("Tabela 18 — Cronograma técnico: planejado × realizado"),
+    p("O projeto começou em 03/09/2026 (semana S1) e foi organizado em oito fases técnicas, cada uma com um responsável principal e apoio dos demais integrantes. A Tabela [[T:cronograma]] compara o planejado com o realizado; a Figura [[F:cronograma]] mostra a linha do tempo."),
+    rotuloTabela("Tabela [[T:cronograma]] — Cronograma técnico: planejado × realizado"),
     tabela(
       [
         { titulo: "Fase técnica", largura: 3200 },
@@ -973,16 +1052,16 @@ function secao12() {
       ],
       { zebra: true, formatar: (v, j) => (j === 3 ? (v === "Pendente" ? estado(v) : null) : j === 0 ? { negrito: true } : null) },
     ),
-    ...figura("cronograma.png", 6.0, "Figura 6 — Linha do tempo das fases (datas de 2026)"),
+    ...figura("cronograma.png", 6.0, "Figura [[F:cronograma]] — Linha do tempo das fases (datas de 2026)"),
     h2("12.1 Linha do tempo real"),
-    p("As oito fases previstas foram concluídas nas semanas planejadas. Depois do relatório final, a equipe acrescentou recursos que não constavam do cronograma — estágios, regra de Webster, modo de segurança, simulação comparativa, painel ao vivo, contador YOLO e preparação do deploy (24/11) — e o simulador visual (27/11). Em 26/11 o repositório foi recriado, com o histórico consolidado em um commit inicial. Em 02/12 foram feitos os ajustes de organização desta entrega: restauração do CI, medição de cobertura, correção do teste JavaScript, exportação da documentação da API e diagramas."),
+    p("As oito fases previstas foram concluídas nas semanas planejadas. Depois do relatório final, a equipe acrescentou recursos que não constavam do cronograma — estágios, regra de Webster, modo de segurança, simulação comparativa, painel ao vivo, contador YOLO e preparação do deploy (24/11) — e o simulador visual (27/11). Em 26/11 o repositório foi recriado, com o histórico consolidado em um commit inicial. Em 02/12 foram feitos os ajustes de organização desta entrega — restauração do CI, medição de cobertura, correção do teste JavaScript, exportação da documentação da API e diagramas —, publicados na branch dev com o CI aprovado."),
     h2("12.2 Desvios e ajustes"),
     item("Escopo técnico ampliado", "a regra proporcional do documento de requisitos não considera o número de faixas; a simulação mostrou que a regra de Webster reduz mais a espera, e ela foi acrescentada como alternativa por cruzamento, sem mudar o contrato existente."),
     item("Recriação do repositório", "consolidou o histórico em um commit inicial; o workflow de CI ficou de fora e foi restaurado nesta entrega."),
-    item("Compatibilidade com Node.js 22", "o teste do simulador passava um diretório ao node --test, o que não funciona no Node 22; o comando passou a usar o padrão tests/js/*.test.mjs."),
+    item("Compatibilidade com Node.js 22", "o teste do simulador passava um diretório ao ", mono("node --test"), ", o que não funciona no Node 22; o comando passou a usar o padrão ", mono("tests/js/*.test.mjs"), "."),
     item("Deploy", "previsto para a última semana, permanece pendente; a configuração está pronta e testada no CI."),
     h2("12.3 Marcos técnicos"),
-    rotuloTabela("Tabela 19 — Marcos técnicos"),
+    rotuloTabela("Tabela [[T:marcos]] — Marcos técnicos"),
     tabela(
       [
         { titulo: "Marco", largura: 5200 },
@@ -992,7 +1071,7 @@ function secao12() {
         ["Primeira migração aplicada (0001)", "Fase 2 (S1–S2)"],
         ["Contrato de leituras (RF04) estabilizado", "Fase 4 (S3–S4)"],
         ["Exemplo do documento reproduzido pelo motor (30 e 10 veículos → 60 s e 20 s)", "Fase 5 (S3–S4)"],
-        ["Integração contínua com os quatro jobs aprovados", "24/11/2026"],
+        ["Integração contínua com os quatro jobs aprovados", "24/11/2026; no repositório recriado, 02/12/2026"],
         ["API consumida pelo painel ao vivo pela primeira vez", "24/11/2026"],
         ["Malha fechada com o simulador visual", "27/11/2026"],
         ["Cobertura mínima de 90% verificada (95,18%)", "02/12/2026"],
@@ -1002,7 +1081,6 @@ function secao12() {
     ),
     h2("12.4 Metodologia de trabalho"),
     p("O trabalho foi organizado em ciclos semanais, alinhados às semanas S1 a S12 do cronograma. Cada fase tinha um responsável principal, que dividia o trabalho em tarefas técnicas (por endpoint, tabela ou regra do motor) acompanhadas pela equipe. Uma reunião semanal servia para revisar o que foi entregue, ajustar o plano da semana seguinte e distribuir as revisões de código; dúvidas técnicas eram resolvidas com o orientador nos encontros da disciplina."),
-    revisar("Descrição proposta com base no cronograma e nas funções definidas; a equipe deve ajustá-la à forma como realmente trabalhou (frequência das reuniões, ferramenta de tarefas, cerimônias)."),
   ];
 }
 
@@ -1055,7 +1133,7 @@ function secao13() {
       ["Problema", "Em vídeo filmado de cima, o modelo pequeno do YOLO confundiu carros com outros objetos; no simulador, zonas estreitas na entrada do quadro não percebiam filas além do campo de visão."],
       ["Alternativas", "Modelos maiores; câmeras em ângulo oblíquo; zona na aproximação inteira ou faixa estreita (laço virtual)."],
       ["Decisão", "Usar o modelo médio no exemplo e a zona da aproximação inteira como padrão, documentando os efeitos de cada escolha."],
-      ["Resultado", "Pipeline validado de ponta a ponta; nos picos, a zona da aproximação inteira teve melhor desempenho no simulador."],
+      ["Resultado", "Pipeline validado de ponta a ponta. No simulador, às 18h, a redução da espera foi de 53% com a zona da aproximação inteira e de 6% com a faixa de entrada (seção 11.8)."],
       ["Aprendizado", "O back-end só enxerga o que a câmera conta: posicionamento da câmera e desenho das zonas são parte do produto."],
     ]),
     h2("13.2 Trade-offs assumidos"),
@@ -1070,7 +1148,7 @@ function secao13() {
     bullet("Documentar limitações com a mesma clareza que as funcionalidades evitou promessas que o MVP não cumpre."),
     bullet("Se o projeto recomeçasse, a equipe configuraria o CI e o deploy de homologação já na primeira semana, em vez de na fase 8."),
     h2("13.4 Dívida técnica"),
-    rotuloTabela("Tabela 20 — Dívida técnica e plano de pagamento"),
+    rotuloTabela("Tabela [[T:divida]] — Dívida técnica e plano de pagamento"),
     tabela(
       [
         { titulo: "Item", largura: 3100 },
@@ -1093,7 +1171,6 @@ function secao13() {
     bullet([b("João Pedro Bezerra dos Santos Ranieri (banco de dados): "), t("migrações precisam ser pensadas para bancos que já têm dados, e as restrições no banco (CHECK, UNIQUE e chaves) são a última defesa contra dados inconsistentes.")]),
     bullet([b("Erick Eduardo Campos Matias (API): "), t("um formato de erro único e schemas bem definidos tornaram a API previsível para o painel e para o sistema de detecção, e o Swagger gerado automaticamente reduziu o trabalho de documentação.")]),
     bullet([b("Nelson Paulo Santiago Barroso (qualidade e documentação): "), t("testes automatizados e CI deram segurança para as mudanças das últimas semanas, e manter a documentação junto do código evitou divergências entre o que se escreve e o que se entrega.")]),
-    revisar("Lições propostas a partir da função de cada integrante; cada um deve reescrever a sua com a própria experiência."),
   ];
 }
 
@@ -1102,7 +1179,7 @@ function secao14() {
   return [
     h1("14. Próximos Passos e Evolução Técnica"),
     h2("14.1 Funcionalidades pendentes"),
-    rotuloTabela("Tabela 21 — Pendências priorizadas"),
+    rotuloTabela("Tabela [[T:pendencias]] — Pendências priorizadas"),
     tabela(
       [
         { titulo: "Prioridade", largura: 1200 },
@@ -1177,7 +1254,7 @@ function secao15() {
     p("Referências no formato ABNT (NBR 6023), em ordem alfabética. As documentações oficiais citadas correspondem às bibliotecas e versões listadas na seção 4."),
     ...REFERENCIAS.map((r) => p(r, { alignment: AlignmentType.LEFT, spacing: { after: 140, line: 264 } })),
     h2("15.2 Anexos"),
-    rotuloTabela("Tabela 22 — Anexos disponíveis no repositório"),
+    rotuloTabela("Tabela [[T:anexos]] — Anexos disponíveis no repositório"),
     tabela(
       [
         { titulo: "Anexo", largura: 3300 },
@@ -1313,16 +1390,15 @@ function apendiceB() {
     ["Link do repositório oficial funcionando e com acesso garantido ao avaliador", "Atendido (repositório público)"],
     ["Escopo do back-end descrito e coerente com o código entregue", "Atendido"],
     ["Versões de linguagem, framework e bibliotecas conferidas no manifesto de dependências", "Atendido"],
-    ["Diagrama de arquitetura presente e legível", "Atendido (Figuras 1 e 2)"],
-    ["Inventário de endpoints completo, com exemplos de requisição e resposta", "Atendido (Tabela 7 e Apêndice A)"],
-    ["Diagrama ER simplificado das principais entidades", "Atendido (Figura 5)"],
+    ["Diagrama de arquitetura presente e legível", "Atendido (Figuras [[F:fluxo]] e [[F:arquitetura]])"],
+    ["Inventário de endpoints completo, com exemplos de requisição e resposta", "Atendido (Tabela [[T:endpoints]] e Apêndice A)"],
+    ["Diagrama ER simplificado das principais entidades", "Atendido (Figura [[F:er]])"],
     ["Seção de segurança descrevendo apenas o que foi efetivamente implementado", "Atendido"],
-    ["Cronograma comparado: planejado versus realizado", "Atendido (Tabela 18)"],
+    ["Cronograma comparado: planejado versus realizado", "Atendido (Tabela [[T:cronograma]])"],
     ["Desafios documentados na estrutura contexto → decisão → resultado", "Atendido (seção 13.1)"],
     ["Instruções de execução do README testadas em máquina limpa ou contêiner", "Atendido (seção 11.7)"],
     ["Referências em formato único e consistente", "Atendido (ABNT)"],
     ["Revisão ortográfica e de formatação por ao menos dois integrantes", "A fazer pela equipe"],
-    ["Textos marcados como “a revisar” confirmados pela equipe", "A fazer pela equipe"],
     ["Arquivo exportado em PDF com texto selecionável", "Atendido"],
   ];
   return [
@@ -1399,7 +1475,7 @@ const doc = new Document({
       {
         id: "Heading1", name: "Heading 1", basedOn: "Normal", next: "Normal", quickFormat: true,
         run: { font: FONTE, size: 34, bold: true, color: COR.titulo },
-        paragraph: { spacing: { before: 120, after: 200 }, keepNext: true, outlineLevel: 0 },
+        paragraph: { spacing: { before: 420, after: 180 }, keepNext: true, outlineLevel: 0 },
       },
       {
         id: "Heading2", name: "Heading 2", basedOn: "Normal", next: "Normal", quickFormat: true,
@@ -1434,6 +1510,11 @@ const doc = new Document({
   ],
 });
 
+for (const [tipo, ordem] of [["T", ORDEM_TAB], ["F", ORDEM_FIG]]) {
+  if (DEFINIDAS[tipo].join() !== ordem.join()) {
+    throw new Error(`numeração de ${tipo} fora de ordem: ${DEFINIDAS[tipo].join()} ≠ ${ordem.join()}`);
+  }
+}
 fs.writeFileSync(path.join(__dirname, "titulos.json"), JSON.stringify(TITULOS, null, 2) + "\n");
 Packer.toBuffer(doc).then((buf) => {
   fs.writeFileSync(SAIDA, buf);
