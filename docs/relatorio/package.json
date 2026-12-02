@@ -4,7 +4,8 @@
   "description": "Gera os relatórios (DOCX) do Sistema de Gestão Semafórica Adaptativa",
   "scripts": {
     "final": "node gerar_relatorio_final.js",
-    "parcial": "node parcial/gerar_relatorio_parcial.js"
+    "parcial": "node parcial/gerar_relatorio_parcial.js",
+    "backend": "node backend/gerar_relatorio_backend.js"
   },
   "dependencies": {
     "docx": "^9.7.1"

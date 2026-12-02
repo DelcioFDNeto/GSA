@@ -386,6 +386,10 @@ def test_ponto_de_contato_e_o_centro_da_base_da_caixa():
 def test_nucleo_javascript_do_simulador():
     """Movimento, filas, colisões, controlador, chegadas, câmera e controles (node --test)."""
     resultado = subprocess.run(
-        ["node", "--test", "tests/js/"], cwd=RAIZ, capture_output=True, text=True, timeout=300
+        ["node", "--test", "tests/js/*.test.mjs"],
+        cwd=RAIZ,
+        capture_output=True,
+        text=True,
+        timeout=300,
     )
     assert resultado.returncode == 0, resultado.stdout[-3000:] + resultado.stderr[-2000:]

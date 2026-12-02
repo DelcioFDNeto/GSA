@@ -16,7 +16,10 @@ cai para um plano fixo de segurança quando faltam leituras.
 > 1.1 e 1.2 acrescentaram recursos para o pitch: estágios, regra de Webster, modo de segurança,
 > simulação comparativa, painel ao vivo, contador YOLO e deploy.
 >
+> - Relatório final de back-end (documentação técnica completa):
+>   [`docs/relatorio/backend/Relatorio_Final_Backend_GSA.pdf`](docs/relatorio/backend/Relatorio_Final_Backend_GSA.pdf)
 > - Relatório final: [`docs/relatorio/Relatorio_Final_GSA.pdf`](docs/relatorio/Relatorio_Final_GSA.pdf)
+> - Especificação OpenAPI e coleção do Postman: [`docs/api/`](docs/api/)
 > - Relatório parcial (01/10/2026): [`docs/relatorio/parcial/`](docs/relatorio/parcial/)
 > - Roteiro do pitch: [`docs/pitch/ROTEIRO.md`](docs/pitch/ROTEIRO.md)
 > - Requisitos e escopo: [`docs/requisitos/`](docs/requisitos/)
@@ -437,15 +440,17 @@ um intermediário externo (ex.: Redis).
 pytest                                   # 127 testes (motor, API, segurança, migrações, tempo real,
                                          # simulação, contador YOLO e simulador visual — inclui os 39
                                          # testes JavaScript do simulador, se o Node.js estiver instalado)
-node --test tests/js/                    # só os testes JavaScript do simulador
+node --test "tests/js/*.test.mjs"        # só os testes JavaScript do simulador (Node.js 22+)
+pytest --cov=app --cov-report=term       # cobertura do back-end (mínimo de 90% exigido no CI)
 GSA_TESTE_NAVEGADOR=1 pytest tests/test_simulador_navegador.py   # controles no navegador (opcional)
 GSA_TESTE_DATABASE_URL=postgresql+psycopg://usuario:senha@localhost/banco_vazio pytest
 ruff check . && ruff format --check .
 python -m scripts.benchmark --lotes 500  # RNF10
 ```
 
-A integração contínua (`.github/workflows/ci.yml`) roda lint e testes em SQLite (Python 3.11 e
-3.12), migrações e testes em PostgreSQL 16, e sobe a imagem com `docker compose`.
+A integração contínua (`.github/workflows/ci.yml`) roda, a cada push em `main` e `dev` e a cada pull
+request, lint e testes com cobertura em SQLite (Python 3.11 e 3.12), migrações e testes em
+PostgreSQL 16, e sobe a imagem com `docker compose`.
 
 Benchmark medido em 24/11/2026 na versão 1.0, no ambiente de desenvolvimento (contêiner Linux,
 4 vCPUs), 500 lotes de 4 leituras, cada lote gravando leituras e um ciclo:
@@ -535,6 +540,15 @@ docs/                # relatórios, requisitos, diagramas, imagens, vídeos e ro
 | Revisão e relatório final | Equipe | 16/11 – 24/11 | Concluída |
 | Incrementos para o pitch (v1.1 e v1.2) | Equipe | 24/11 | Concluída |
 
+## Fluxo de trabalho no Git
+
+- `main`: versão estável, a que vai para o deploy.
+- `dev`: integração do desenvolvimento; as mudanças chegam por pull request de branches
+  `feature/<assunto>` ou `fix/<assunto>` e seguem de `dev` para `main` por pull request revisado.
+- Mensagens no padrão [Conventional Commits](https://www.conventionalcommits.org/pt-br/v1.0.0/)
+  (`feat:`, `fix:`, `docs:`, `test:`, `chore:`).
+- O CI precisa estar verde antes do merge.
+
 ## Documentação
 
 | Arquivo | Como regenerar |
@@ -549,6 +563,9 @@ docs/                # relatórios, requisitos, diagramas, imagens, vídeos e ro
 | `docs/demo/yolo_validacao.mp4` | Saída de `deteccao.contador_yolo` no vídeo de amostra |
 | `docs/img/simulador.png`, `simulador_comparacao.png` | Capturas de `python -m simulador` (pico da manhã; modo comparativo) |
 | `docs/pitch/ROTEIRO.md` | Roteiro da apresentação e checklist da demonstração |
+| `docs/relatorio/backend/Relatorio_Final_Backend_GSA.docx` / `.pdf` | `cd docs/relatorio && npm install && npm run backend`, depois `soffice --headless --convert-to pdf --outdir backend backend/Relatorio_Final_Backend_GSA.docx` |
+| `docs/img/er.png`, `fluxo_requisicao.png` | `dot -Tpng -Gdpi=200 docs/diagramas/<arquivo>.dot -o docs/img/<arquivo>.png` (Graphviz) |
+| `docs/api/openapi.json`, `GSA.postman_collection.json` | `python -m scripts.exportar_api` |
 
 ## Limitações e evolução futura
 

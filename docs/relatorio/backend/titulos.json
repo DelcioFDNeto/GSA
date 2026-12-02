@@ -1,0 +1,19 @@
+[
+  "1. Objetivo do Documento",
+  "2. Escopo do MVP e Contexto do Back-end",
+  "3. Repositório Oficial e Organização do Código",
+  "4. Stack Técnico do Back-end",
+  "5. Arquitetura e Organização Interna",
+  "6. API — Modelagem e Documentação",
+  "7. Banco de Dados e Persistência",
+  "8. Autenticação, Autorização e Segurança",
+  "9. APIs Externas e Integrações",
+  "10. Deploy, Infraestrutura e Ambientes",
+  "11. Testes e Qualidade do Back-end",
+  "12. Cronograma e Histórico de Desenvolvimento",
+  "13. Desafios Técnicos e Lições Aprendidas",
+  "14. Próximos Passos e Evolução Técnica",
+  "15. Referências e Anexos",
+  "Apêndice A — Exemplos de Documentação de Endpoints",
+  "Apêndice B — Checklist Final de Revisão"
+]

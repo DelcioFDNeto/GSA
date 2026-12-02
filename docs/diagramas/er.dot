@@ -1,0 +1,81 @@
+// Diagrama ER simplificado (versão 1.2) — tabelas, chaves e cardinalidades
+// Gerar imagem: dot -Tpng -Gdpi=200 er.dot -o ../img/er.png
+digraph ER {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.35, ranksep=0.9, bgcolor="white", pad=0.3];
+  node  [shape=plain, fontname="DejaVu Sans", fontsize=10];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#37474F", arrowhead=none, penwidth=1.1];
+
+  cruzamentos [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#37474F">
+    <tr><td bgcolor="#1F3A5F"><font color="white"><b>cruzamentos</b></font></td></tr>
+    <tr><td align="left"><b>id</b> PK</td></tr>
+    <tr><td align="left">nome, latitude, longitude</td></tr>
+    <tr><td align="left">duracao_ciclo (opcional)</td></tr>
+    <tr><td align="left">regra_temporizacao, status</td></tr>
+    <tr><td align="left">criado_em, atualizado_em</td></tr></table>>];
+
+  vias [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#37474F">
+    <tr><td bgcolor="#1F3A5F"><font color="white"><b>vias</b></font></td></tr>
+    <tr><td align="left"><b>id</b> PK</td></tr>
+    <tr><td align="left">cruzamento_id FK</td></tr>
+    <tr><td align="left">nome, direcao</td></tr>
+    <tr><td align="left">quantidade_faixas ≥ 1, estagio</td></tr></table>>];
+
+  semaforos [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#37474F">
+    <tr><td bgcolor="#1F3A5F"><font color="white"><b>semaforos</b></font></td></tr>
+    <tr><td align="left"><b>id</b> PK</td></tr>
+    <tr><td align="left">via_id FK, único</td></tr>
+    <tr><td align="left">tempo_minimo/maximo_verde</td></tr>
+    <tr><td align="left">tempo_amarelo, tempo_vermelho</td></tr>
+    <tr><td align="left">status</td></tr></table>>];
+
+  leituras [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#37474F">
+    <tr><td bgcolor="#1F3A5F"><font color="white"><b>leituras_trafego</b></font></td></tr>
+    <tr><td align="left"><b>id</b> PK</td></tr>
+    <tr><td align="left">via_id FK</td></tr>
+    <tr><td align="left">quantidade_veiculos ≥ 0</td></tr>
+    <tr><td align="left">data_hora (índice via + data)</td></tr></table>>];
+
+  ciclos [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#37474F">
+    <tr><td bgcolor="#1F3A5F"><font color="white"><b>ciclos_semaforicos</b></font></td></tr>
+    <tr><td align="left"><b>id</b> PK</td></tr>
+    <tr><td align="left">cruzamento_id FK</td></tr>
+    <tr><td align="left">data_hora_inicio, origem</td></tr>
+    <tr><td align="left">modo_operacao, regra_aplicada</td></tr>
+    <tr><td align="left">duracao_total, grau_saturacao</td></tr></table>>];
+
+  tempos [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#37474F">
+    <tr><td bgcolor="#1F3A5F"><font color="white"><b>tempos_semaforicos</b></font></td></tr>
+    <tr><td align="left"><b>id</b> PK</td></tr>
+    <tr><td align="left">ciclo_id, semaforo_id, via_id FK</td></tr>
+    <tr><td align="left">veículos, demanda, classificação</td></tr>
+    <tr><td align="left">tempo_verde/amarelo/vermelho</td></tr></table>>];
+
+  falhas [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#37474F">
+    <tr><td bgcolor="#1F3A5F"><font color="white"><b>falhas</b></font></td></tr>
+    <tr><td align="left"><b>id</b> PK</td></tr>
+    <tr><td align="left">cruzamento_id FK, via_id FK (opcional)</td></tr>
+    <tr><td align="left">tipo, status, descricao</td></tr>
+    <tr><td align="left">detectada_em, resolvida_em</td></tr></table>>];
+
+  usuarios [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#37474F">
+    <tr><td bgcolor="#5B6B7A"><font color="white"><b>usuarios</b></font></td></tr>
+    <tr><td align="left"><b>id</b> PK, email único</td></tr>
+    <tr><td align="left">nome, senha_hash, perfil, ativo</td></tr></table>>];
+
+  parametros [label=<<table border="1" cellborder="0" cellspacing="0" cellpadding="3" color="#37474F">
+    <tr><td bgcolor="#5B6B7A"><font color="white"><b>parametros_algoritmo</b></font></td></tr>
+    <tr><td align="left"><b>id</b> PK (linha única)</td></tr>
+    <tr><td align="left">ciclo, limites de fluxo, verdes</td></tr>
+    <tr><td align="left">tolerância sem leitura, Webster</td></tr></table>>];
+
+  cruzamentos -> vias [taillabel="1", headlabel="N"];
+  vias -> semaforos [taillabel="1", headlabel="0..1"];
+  vias -> leituras [taillabel="1", headlabel="N"];
+  cruzamentos -> ciclos [taillabel="1", headlabel="N"];
+  ciclos -> tempos [taillabel="1", headlabel="N"];
+  semaforos -> tempos [taillabel="1", headlabel="N", style=dashed];
+  cruzamentos -> falhas [taillabel="1", headlabel="N"];
+  vias -> falhas [taillabel="0..1", headlabel="N", style=dashed];
+  {rank=same; usuarios; parametros}
+  usuarios -> parametros [style=invis];
+}

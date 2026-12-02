@@ -1,0 +1,84 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+jobs:
+  testes-sqlite:
+    name: Lint e testes (SQLite, Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      # Node.js para os testes JavaScript do simulador (tests/js, node --test)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      - name: Testes com cobertura do back-end (mínimo de 90% em app/)
+        run: pytest -q --cov=app --cov-report=term --cov-fail-under=90
+
+  testes-postgres:
+    name: Migrações e testes (PostgreSQL 16)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: gsa
+          POSTGRES_PASSWORD: gsa
+          POSTGRES_DB: gsa
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U gsa" --health-interval 5s --health-retries 12
+    env:
+      GSA_DATABASE_URL: postgresql+psycopg://gsa:gsa@localhost:5432/gsa
+      GSA_TESTE_DATABASE_URL: postgresql+psycopg://gsa:gsa@localhost:5432/gsa
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: pip install -r requirements-dev.txt
+      - name: Migrações (upgrade, check e downgrade)
+        run: |
+          alembic upgrade head
+          alembic check
+          alembic downgrade base
+      - run: pytest -q
+
+  docker:
+    name: Imagem Docker e docker compose
+    runs-on: ubuntu-latest
+    env:
+      GSA_JWT_SEGREDO: segredo-usado-somente-na-integracao-continua
+      GSA_CHAVE_API_DETECCAO: chave-usada-somente-na-integracao-continua
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up --build --detach --wait
+      - name: API responde com o banco PostgreSQL
+        run: |
+          for tentativa in $(seq 1 30); do
+            curl --fail --silent http://localhost:8000/health && exit 0
+            sleep 2
+          done
+          docker compose logs api
+          exit 1
+      - if: always()
+        run: docker compose down --volumes

@@ -1,0 +1,5298 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Gestão Semafórica Adaptativa",
+    "description": "\nBackend do **Sistema de Gestão Semafórica Adaptativa**: recebe a contagem de veículos por via\n(enviada por um sistema externo de visão computacional, ex.: YOLO), aplica regras de negócio\nconfiguráveis e calcula o tempo de verde recomendado para cada semáforo do cruzamento.\n\nA decisão **não usa inteligência artificial**: o tempo de verde é distribuído entre os estágios pela\nregra proporcional (a do documento de requisitos) ou pela regra de Webster, respeitando os tempos\nmínimo e máximo de cada semáforo. Sem leituras recentes, o cruzamento passa ao plano fixo de\nsegurança. Novos ciclos, leituras e falhas também são publicados em tempo real em `GET /eventos`.\n\n**Autenticação:** consultas (GET) são abertas. Cadastros e parâmetros exigem o perfil\n*administrador*; cálculo manual de ciclo e tratamento de falhas aceitam *operador*. Use\n`POST /auth/login` (ou o botão **Authorize**). O sistema de detecção envia leituras com o\ncabeçalho `X-API-Key`.\n",
+    "version": "1.2.0"
+  },
+  "paths": {
+    "/auth/login": {
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Entrar (obter token)",
+        "description": "RNF07 — formulário OAuth2: `username` é o e-mail. O token vale pelo tempo configurado\nem GSA_JWT_EXPIRACAO_MINUTOS.",
+        "operationId": "login_auth_login_post",
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_login_auth_login_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/me": {
+      "get": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Usuário logado",
+        "operationId": "usuario_atual_auth_me_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/usuarios": {
+      "get": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Listar usuários",
+        "operationId": "listar_usuarios_usuarios_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UsuarioRead"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Usuarios Usuarios Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Autenticação"
+        ],
+        "summary": "Cadastrar usuário",
+        "description": "Cadastra administrador ou operador. Perfil administrador.",
+        "operationId": "criar_usuario_usuarios_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UsuarioCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsuarioRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/cruzamentos": {
+      "post": {
+        "tags": [
+          "Cruzamentos"
+        ],
+        "summary": "Cadastrar cruzamento",
+        "description": "RF01 — cadastra um cruzamento. Perfil administrador.",
+        "operationId": "criar_cruzamento_cruzamentos_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CruzamentoCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CruzamentoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Cruzamentos"
+        ],
+        "summary": "Listar cruzamentos",
+        "description": "Lista os cruzamentos, opcionalmente filtrando por status.",
+        "operationId": "listar_cruzamentos_cruzamentos_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StatusCruzamento"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CruzamentoRead"
+                  },
+                  "title": "Response Listar Cruzamentos Cruzamentos Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}": {
+      "get": {
+        "tags": [
+          "Cruzamentos"
+        ],
+        "summary": "Detalhar cruzamento",
+        "description": "Detalha um cruzamento com suas vias e semáforos.",
+        "operationId": "obter_cruzamento_cruzamentos__cruzamento_id__get",
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CruzamentoDetalhe"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Cruzamentos"
+        ],
+        "summary": "Atualizar cruzamento",
+        "description": "Atualiza os dados do cruzamento. Perfil administrador.",
+        "operationId": "atualizar_cruzamento_cruzamentos__cruzamento_id__put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CruzamentoUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CruzamentoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cruzamentos"
+        ],
+        "summary": "Excluir cruzamento (desativação lógica)",
+        "description": "RF17 — a exclusão é lógica: o cruzamento fica inativo e o histórico é preservado.",
+        "operationId": "excluir_cruzamento_cruzamentos__cruzamento_id__delete",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CruzamentoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}/ativar": {
+      "post": {
+        "tags": [
+          "Cruzamentos"
+        ],
+        "summary": "Ativar cruzamento",
+        "description": "RF17 — reativa o cruzamento. Perfil administrador.",
+        "operationId": "ativar_cruzamento_cruzamentos__cruzamento_id__ativar_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CruzamentoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}/desativar": {
+      "post": {
+        "tags": [
+          "Cruzamentos"
+        ],
+        "summary": "Desativar cruzamento",
+        "description": "RF17 — desativa o cruzamento sem apagar registros. Perfil administrador.",
+        "operationId": "desativar_cruzamento_cruzamentos__cruzamento_id__desativar_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CruzamentoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}/vias": {
+      "post": {
+        "tags": [
+          "Vias"
+        ],
+        "summary": "Cadastrar via",
+        "description": "RF02 — cadastra uma via no cruzamento. Perfil administrador.",
+        "operationId": "criar_via_cruzamentos__cruzamento_id__vias_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViaCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViaRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Vias"
+        ],
+        "summary": "Listar vias",
+        "description": "Lista as vias do cruzamento com seus semáforos.",
+        "operationId": "listar_vias_cruzamentos__cruzamento_id__vias_get",
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ViaRead"
+                  },
+                  "title": "Response Listar Vias Cruzamentos  Cruzamento Id  Vias Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vias/{via_id}": {
+      "get": {
+        "tags": [
+          "Vias"
+        ],
+        "summary": "Detalhar via",
+        "operationId": "obter_via_vias__via_id__get",
+        "parameters": [
+          {
+            "name": "via_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Via Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViaRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Vias"
+        ],
+        "summary": "Atualizar via",
+        "operationId": "atualizar_via_vias__via_id__put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "via_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Via Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ViaUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ViaRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vias/{via_id}/semaforo": {
+      "post": {
+        "tags": [
+          "Semáforos"
+        ],
+        "summary": "Cadastrar semáforo da via",
+        "description": "RF03 — cadastra o semáforo da via (um por via). Tempos de verde omitidos usam os\nvalores padrão dos parâmetros. Perfil administrador.",
+        "operationId": "criar_semaforo_vias__via_id__semaforo_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "via_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Via Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SemaforoCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemaforoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Semáforos"
+        ],
+        "summary": "Obter semáforo da via",
+        "operationId": "obter_semaforo_da_via_vias__via_id__semaforo_get",
+        "parameters": [
+          {
+            "name": "via_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Via Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemaforoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}/semaforos": {
+      "get": {
+        "tags": [
+          "Semáforos"
+        ],
+        "summary": "Listar semáforos do cruzamento",
+        "operationId": "listar_semaforos_cruzamentos__cruzamento_id__semaforos_get",
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SemaforoRead"
+                  },
+                  "title": "Response Listar Semaforos Cruzamentos  Cruzamento Id  Semaforos Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/semaforos/{semaforo_id}": {
+      "get": {
+        "tags": [
+          "Semáforos"
+        ],
+        "summary": "Detalhar semáforo",
+        "operationId": "obter_semaforo_semaforos__semaforo_id__get",
+        "parameters": [
+          {
+            "name": "semaforo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Semaforo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemaforoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Semáforos"
+        ],
+        "summary": "Atualizar semáforo",
+        "description": "Atualiza tempos mínimo/máximo de verde, amarelo, vermelho e status.",
+        "operationId": "atualizar_semaforo_semaforos__semaforo_id__put",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "semaforo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Semaforo Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SemaforoUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SemaforoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}/leituras": {
+      "post": {
+        "tags": [
+          "Leituras de tráfego"
+        ],
+        "summary": "Receber leituras do cruzamento (lote)",
+        "description": "RF04/RF05/RF12 — recebe as contagens do sistema de detecção, grava cada leitura e gera\num novo ciclo semafórico. Autenticação: cabeçalho `X-API-Key` ou token Bearer.",
+        "operationId": "registrar_leituras_do_cruzamento_cruzamentos__cruzamento_id__leituras_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeituraLoteCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeituraLoteResultado"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Leituras de tráfego"
+        ],
+        "summary": "Listar leituras do cruzamento",
+        "description": "RF15 — histórico de leituras do cruzamento, da mais recente para a mais antiga.",
+        "operationId": "listar_leituras_do_cruzamento_cruzamentos__cruzamento_id__leituras_get",
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          },
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Data/hora inicial (ISO 8601)",
+              "title": "Inicio"
+            },
+            "description": "Data/hora inicial (ISO 8601)"
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Data/hora final (ISO 8601)",
+              "title": "Fim"
+            },
+            "description": "Data/hora final (ISO 8601)"
+          },
+          {
+            "name": "viaId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtrar por uma via",
+              "title": "Viaid"
+            },
+            "description": "Filtrar por uma via"
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limite"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LeituraRead"
+                  },
+                  "title": "Response Listar Leituras Do Cruzamento Cruzamentos  Cruzamento Id  Leituras Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/vias/{via_id}/leituras": {
+      "post": {
+        "tags": [
+          "Leituras de tráfego"
+        ],
+        "summary": "Registrar leitura de uma via",
+        "description": "RF05 — registra a contagem de uma única via (não gera ciclo).",
+        "operationId": "registrar_leitura_da_via_vias__via_id__leituras_post",
+        "security": [
+          {
+            "APIKeyHeader": []
+          },
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "via_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Via Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeituraViaCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeituraRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Leituras de tráfego"
+        ],
+        "summary": "Listar leituras da via",
+        "description": "RF15 — leituras da via, da mais recente para a mais antiga.",
+        "operationId": "listar_leituras_da_via_vias__via_id__leituras_get",
+        "parameters": [
+          {
+            "name": "via_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Via Id"
+            }
+          },
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Data/hora inicial (ISO 8601)",
+              "title": "Inicio"
+            },
+            "description": "Data/hora inicial (ISO 8601)"
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Data/hora final (ISO 8601)",
+              "title": "Fim"
+            },
+            "description": "Data/hora final (ISO 8601)"
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limite"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LeituraRead"
+                  },
+                  "title": "Response Listar Leituras Da Via Vias  Via Id  Leituras Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}/calcular-ciclo": {
+      "post": {
+        "tags": [
+          "Ciclos semafóricos"
+        ],
+        "summary": "Calcular e gerar ciclo",
+        "description": "RF06–RF12 — calcula demanda, classificação e tempos de verde a partir da última leitura\nde cada via e grava o novo ciclo (201). Com `simular=true` devolve apenas a prévia (200).\nPerfis administrador e operador.",
+        "operationId": "calcular_ciclo_cruzamentos__cruzamento_id__calcular_ciclo_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          },
+          {
+            "name": "simular",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Só calcula, sem gravar no histórico",
+              "default": false,
+              "title": "Simular"
+            },
+            "description": "Só calcula, sem gravar no histórico"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CicloGeradoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Prévia calculada (simular=true)"
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}/ciclos": {
+      "get": {
+        "tags": [
+          "Ciclos semafóricos"
+        ],
+        "summary": "Histórico de ciclos do cruzamento",
+        "description": "RF13 — ciclos calculados, do mais recente para o mais antigo.",
+        "operationId": "listar_ciclos_cruzamentos__cruzamento_id__ciclos_get",
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          },
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Data/hora inicial (ISO 8601)",
+              "title": "Inicio"
+            },
+            "description": "Data/hora inicial (ISO 8601)"
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Data/hora final (ISO 8601)",
+              "title": "Fim"
+            },
+            "description": "Data/hora final (ISO 8601)"
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CicloRead"
+                  },
+                  "title": "Response Listar Ciclos Cruzamentos  Cruzamento Id  Ciclos Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/ciclos/{ciclo_id}": {
+      "get": {
+        "tags": [
+          "Ciclos semafóricos"
+        ],
+        "summary": "Detalhar ciclo",
+        "description": "RF13 — ciclo com horário, veículos, tempos calculados e regra aplicada.",
+        "operationId": "obter_ciclo_ciclos__ciclo_id__get",
+        "parameters": [
+          {
+            "name": "ciclo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ciclo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CicloRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}/situacao": {
+      "get": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Situação atual do cruzamento",
+        "description": "RF14 — veículos atuais, classificação de fluxo, tempo de verde recomendado, última\nleitura de cada via e falhas abertas.",
+        "operationId": "situacao_cruzamentos__cruzamento_id__situacao_get",
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SituacaoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}/historico": {
+      "get": {
+        "tags": [
+          "Consultas"
+        ],
+        "summary": "Histórico de trânsito do cruzamento",
+        "description": "RF15 — leituras e ciclos do período resumidos por via (média, mínimo e máximo).",
+        "operationId": "historico_cruzamentos__cruzamento_id__historico_get",
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          },
+          {
+            "name": "inicio",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Padrão: 24 horas antes do fim",
+              "title": "Inicio"
+            },
+            "description": "Padrão: 24 horas antes do fim"
+          },
+          {
+            "name": "fim",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Padrão: agora",
+              "title": "Fim"
+            },
+            "description": "Padrão: agora"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HistoricoRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/parametros": {
+      "get": {
+        "tags": [
+          "Parâmetros"
+        ],
+        "summary": "Consultar parâmetros do algoritmo",
+        "description": "RF16 — faixas de fluxo, verde mínimo/máximo padrão, duração do ciclo e limite de tempo\nsem leitura.",
+        "operationId": "obter_parametros_parametros_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParametrosRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Parâmetros"
+        ],
+        "summary": "Alterar parâmetros do algoritmo",
+        "description": "RF16 — novos valores valem para os próximos cálculos. Perfil administrador.",
+        "operationId": "atualizar_parametros_parametros_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ParametrosUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ParametrosRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/falhas": {
+      "get": {
+        "tags": [
+          "Falhas"
+        ],
+        "summary": "Listar falhas",
+        "description": "RF18 — falhas e situações anormais, das mais recentes para as mais antigas.",
+        "operationId": "listar_falhas_falhas_get",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StatusFalha"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/TipoFalha"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Tipo"
+            }
+          },
+          {
+            "name": "cruzamentoId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cruzamentoid"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limite"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FalhaRead"
+                  },
+                  "title": "Response Listar Falhas Falhas Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/cruzamentos/{cruzamento_id}/falhas": {
+      "get": {
+        "tags": [
+          "Falhas"
+        ],
+        "summary": "Listar falhas do cruzamento",
+        "operationId": "listar_falhas_do_cruzamento_cruzamentos__cruzamento_id__falhas_get",
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/StatusFalha"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limite"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/FalhaRead"
+                  },
+                  "title": "Response Listar Falhas Do Cruzamento Cruzamentos  Cruzamento Id  Falhas Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Falhas"
+        ],
+        "summary": "Registrar falha manualmente",
+        "description": "RF18 — registro de situação anormal pelo operador.",
+        "operationId": "registrar_falha_cruzamentos__cruzamento_id__falhas_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "cruzamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Cruzamento Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FalhaCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FalhaRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/falhas/{falha_id}/resolver": {
+      "post": {
+        "tags": [
+          "Falhas"
+        ],
+        "summary": "Resolver falha",
+        "operationId": "resolver_falha_falhas__falha_id__resolver_post",
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "falha_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Falha Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FalhaResolver"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FalhaRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/falhas/verificar": {
+      "post": {
+        "tags": [
+          "Falhas"
+        ],
+        "summary": "Verificar ausência de leituras agora",
+        "description": "RF18 — executa na hora a mesma verificação que a API faz periodicamente.",
+        "operationId": "verificar_falhas_falhas_verificar_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VerificacaoFalhasRead"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos ou regra de negócio violada",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Erro interno do servidor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Não autenticado (token ou chave ausente/inválido)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Perfil sem permissão para a operação",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErroResposta"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "OAuth2PasswordBearer": []
+          }
+        ]
+      }
+    },
+    "/eventos": {
+      "get": {
+        "tags": [
+          "Tempo real"
+        ],
+        "summary": "Eventos em tempo real (SSE)",
+        "description": "Server-Sent Events com novos ciclos (`ciclo`), leituras (`leituras`) e falhas (`falha`).\nUsado pelo painel em /painel; consumível com `EventSource` no navegador.",
+        "operationId": "eventos_eventos_get",
+        "parameters": [
+          {
+            "name": "cruzamentoId",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtrar",
+              "title": "Cruzamentoid"
+            },
+            "description": "Filtrar"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Fluxo de eventos",
+            "content": {
+              "text/event-stream": {}
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Sistema"
+        ],
+        "summary": "Verificar saúde da API",
+        "description": "Confirma que a API está no ar e que o banco de dados responde.",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Health Health Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AjusteAplicado": {
+        "type": "string",
+        "enum": [
+          "proporcional",
+          "minimo_garantido",
+          "maximo_limitado",
+          "distribuicao_igual",
+          "plano_fixo"
+        ],
+        "title": "AjusteAplicado"
+      },
+      "Body_login_auth_login_post": {
+        "properties": {
+          "grant_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^password$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grant Type"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "password": {
+            "type": "string",
+            "format": "password",
+            "title": "Password"
+          },
+          "scope": {
+            "type": "string",
+            "title": "Scope",
+            "default": ""
+          },
+          "client_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Client Id"
+          },
+          "client_secret": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "format": "password",
+            "title": "Client Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "username",
+          "password"
+        ],
+        "title": "Body_login_auth_login_post"
+      },
+      "CicloGeradoRead": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "cruzamentoId": {
+            "type": "integer",
+            "title": "Cruzamentoid"
+          },
+          "dataHoraInicio": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Datahorainicio"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemCiclo"
+          },
+          "modoOperacao": {
+            "$ref": "#/components/schemas/ModoOperacao"
+          },
+          "regraAplicada": {
+            "type": "string",
+            "title": "Regraaplicada"
+          },
+          "duracaoCicloConfigurada": {
+            "type": "integer",
+            "title": "Duracaocicloconfigurada"
+          },
+          "verdeDisponivel": {
+            "type": "integer",
+            "title": "Verdedisponivel"
+          },
+          "duracaoTotal": {
+            "type": "integer",
+            "title": "Duracaototal"
+          },
+          "totalVeiculos": {
+            "type": "integer",
+            "title": "Totalveiculos"
+          },
+          "grauSaturacao": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grausaturacao"
+          },
+          "persistido": {
+            "type": "boolean",
+            "title": "Persistido"
+          },
+          "tempos": {
+            "items": {
+              "$ref": "#/components/schemas/TempoRead"
+            },
+            "type": "array",
+            "title": "Tempos"
+          },
+          "viasIgnoradas": {
+            "items": {
+              "$ref": "#/components/schemas/ViaIgnorada"
+            },
+            "type": "array",
+            "title": "Viasignoradas"
+          },
+          "motivoContingencia": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Motivocontingencia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "cruzamentoId",
+          "dataHoraInicio",
+          "origem",
+          "modoOperacao",
+          "regraAplicada",
+          "duracaoCicloConfigurada",
+          "verdeDisponivel",
+          "duracaoTotal",
+          "totalVeiculos",
+          "grauSaturacao",
+          "persistido",
+          "tempos",
+          "viasIgnoradas"
+        ],
+        "title": "CicloGeradoRead"
+      },
+      "CicloRead": {
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "cruzamentoId": {
+            "type": "integer",
+            "title": "Cruzamentoid"
+          },
+          "dataHoraInicio": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Datahorainicio"
+          },
+          "origem": {
+            "$ref": "#/components/schemas/OrigemCiclo"
+          },
+          "modoOperacao": {
+            "$ref": "#/components/schemas/ModoOperacao"
+          },
+          "regraAplicada": {
+            "type": "string",
+            "title": "Regraaplicada"
+          },
+          "duracaoCicloConfigurada": {
+            "type": "integer",
+            "title": "Duracaocicloconfigurada"
+          },
+          "verdeDisponivel": {
+            "type": "integer",
+            "title": "Verdedisponivel"
+          },
+          "duracaoTotal": {
+            "type": "integer",
+            "title": "Duracaototal"
+          },
+          "totalVeiculos": {
+            "type": "integer",
+            "title": "Totalveiculos"
+          },
+          "grauSaturacao": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grausaturacao"
+          },
+          "persistido": {
+            "type": "boolean",
+            "title": "Persistido"
+          },
+          "tempos": {
+            "items": {
+              "$ref": "#/components/schemas/TempoRead"
+            },
+            "type": "array",
+            "title": "Tempos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "cruzamentoId",
+          "dataHoraInicio",
+          "origem",
+          "modoOperacao",
+          "regraAplicada",
+          "duracaoCicloConfigurada",
+          "verdeDisponivel",
+          "duracaoTotal",
+          "totalVeiculos",
+          "grauSaturacao",
+          "persistido",
+          "tempos"
+        ],
+        "title": "CicloRead"
+      },
+      "ClassificacaoFluxo": {
+        "type": "string",
+        "enum": [
+          "baixo",
+          "moderado",
+          "alto",
+          "critico"
+        ],
+        "title": "ClassificacaoFluxo"
+      },
+      "CruzamentoCreate": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nome",
+            "examples": [
+              "Av. Principal x Rua Secundária"
+            ]
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude",
+            "examples": [
+              -15.7939
+            ]
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude",
+            "examples": [
+              -47.8828
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusCruzamento",
+            "default": "ativo"
+          },
+          "duracaoCiclo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 300.0,
+                "minimum": 30.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracaociclo",
+            "description": "Duração do ciclo deste cruzamento em segundos; vazio usa o parâmetro global"
+          },
+          "regraTemporizacao": {
+            "$ref": "#/components/schemas/RegraTemporizacao",
+            "description": "proporcional: ciclo fixo; webster: ciclo ótimo que varia com a demanda",
+            "default": "proporcional"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "latitude",
+          "longitude"
+        ],
+        "title": "CruzamentoCreate"
+      },
+      "CruzamentoDetalhe": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusCruzamento"
+          },
+          "duracaoCiclo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracaociclo"
+          },
+          "regraTemporizacao": {
+            "$ref": "#/components/schemas/RegraTemporizacao"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criadoem"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Atualizadoem"
+          },
+          "vias": {
+            "items": {
+              "$ref": "#/components/schemas/ViaRead"
+            },
+            "type": "array",
+            "title": "Vias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "latitude",
+          "longitude",
+          "status",
+          "duracaoCiclo",
+          "regraTemporizacao",
+          "criadoEm",
+          "atualizadoEm",
+          "vias"
+        ],
+        "title": "CruzamentoDetalhe"
+      },
+      "CruzamentoRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "latitude": {
+            "type": "number",
+            "title": "Latitude"
+          },
+          "longitude": {
+            "type": "number",
+            "title": "Longitude"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusCruzamento"
+          },
+          "duracaoCiclo": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracaociclo"
+          },
+          "regraTemporizacao": {
+            "$ref": "#/components/schemas/RegraTemporizacao"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criadoem"
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Atualizadoem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "latitude",
+          "longitude",
+          "status",
+          "duracaoCiclo",
+          "regraTemporizacao",
+          "criadoEm",
+          "atualizadoEm"
+        ],
+        "title": "CruzamentoRead"
+      },
+      "CruzamentoUpdate": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nome",
+            "examples": [
+              "Av. Principal x Rua Secundária"
+            ]
+          },
+          "latitude": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Latitude",
+            "examples": [
+              -15.7939
+            ]
+          },
+          "longitude": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Longitude",
+            "examples": [
+              -47.8828
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusCruzamento",
+            "default": "ativo"
+          },
+          "duracaoCiclo": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 300.0,
+                "minimum": 30.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracaociclo",
+            "description": "Duração do ciclo deste cruzamento em segundos; vazio usa o parâmetro global"
+          },
+          "regraTemporizacao": {
+            "$ref": "#/components/schemas/RegraTemporizacao",
+            "description": "proporcional: ciclo fixo; webster: ciclo ótimo que varia com a demanda",
+            "default": "proporcional"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "latitude",
+          "longitude"
+        ],
+        "title": "CruzamentoUpdate",
+        "description": "PUT substitui todos os campos editáveis do cruzamento."
+      },
+      "Direcao": {
+        "type": "string",
+        "enum": [
+          "norte",
+          "sul",
+          "leste",
+          "oeste",
+          "nordeste",
+          "noroeste",
+          "sudeste",
+          "sudoeste"
+        ],
+        "title": "Direcao"
+      },
+      "ErroResposta": {
+        "properties": {
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "erro": {
+            "type": "string",
+            "title": "Erro"
+          },
+          "mensagem": {
+            "type": "string",
+            "title": "Mensagem"
+          },
+          "detalhes": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Detalhes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "erro",
+          "mensagem"
+        ],
+        "title": "ErroResposta"
+      },
+      "EstatisticaVia": {
+        "properties": {
+          "viaId": {
+            "type": "integer",
+            "title": "Viaid"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "quantidadeLeituras": {
+            "type": "integer",
+            "title": "Quantidadeleituras"
+          },
+          "mediaVeiculos": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mediaveiculos"
+          },
+          "minimoVeiculos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Minimoveiculos"
+          },
+          "maximoVeiculos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maximoveiculos"
+          },
+          "ultimaLeituraEm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimaleituraem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "viaId",
+          "nome",
+          "quantidadeLeituras",
+          "mediaVeiculos",
+          "minimoVeiculos",
+          "maximoVeiculos",
+          "ultimaLeituraEm"
+        ],
+        "title": "EstatisticaVia"
+      },
+      "FalhaCreate": {
+        "properties": {
+          "viaId": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viaid"
+          },
+          "descricao": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Descricao",
+            "examples": [
+              "Câmera obstruída por árvore"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "descricao"
+        ],
+        "title": "FalhaCreate",
+        "description": "Registro manual de situação anormal pelo operador."
+      },
+      "FalhaRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "cruzamentoId": {
+            "type": "integer",
+            "title": "Cruzamentoid"
+          },
+          "viaId": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Viaid"
+          },
+          "tipo": {
+            "$ref": "#/components/schemas/TipoFalha"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusFalha"
+          },
+          "descricao": {
+            "type": "string",
+            "title": "Descricao"
+          },
+          "detectadaEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Detectadaem"
+          },
+          "resolvidaEm": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolvidaem"
+          },
+          "observacaoResolucao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observacaoresolucao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "cruzamentoId",
+          "viaId",
+          "tipo",
+          "status",
+          "descricao",
+          "detectadaEm",
+          "resolvidaEm",
+          "observacaoResolucao"
+        ],
+        "title": "FalhaRead"
+      },
+      "FalhaResolver": {
+        "properties": {
+          "observacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Observacao"
+          }
+        },
+        "type": "object",
+        "title": "FalhaResolver"
+      },
+      "HistoricoRead": {
+        "properties": {
+          "cruzamentoId": {
+            "type": "integer",
+            "title": "Cruzamentoid"
+          },
+          "inicio": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Inicio"
+          },
+          "fim": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fim"
+          },
+          "quantidadeLeituras": {
+            "type": "integer",
+            "title": "Quantidadeleituras"
+          },
+          "quantidadeCiclos": {
+            "type": "integer",
+            "title": "Quantidadeciclos"
+          },
+          "duracaoMediaCiclo": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracaomediaciclo"
+          },
+          "vias": {
+            "items": {
+              "$ref": "#/components/schemas/EstatisticaVia"
+            },
+            "type": "array",
+            "title": "Vias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cruzamentoId",
+          "inicio",
+          "fim",
+          "quantidadeLeituras",
+          "quantidadeCiclos",
+          "duracaoMediaCiclo",
+          "vias"
+        ],
+        "title": "HistoricoRead",
+        "description": "RF15 — resumo do trânsito de um cruzamento em um período."
+      },
+      "LeituraItem": {
+        "properties": {
+          "viaId": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Viaid"
+          },
+          "quantidadeVeiculos": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Quantidadeveiculos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "viaId",
+          "quantidadeVeiculos"
+        ],
+        "title": "LeituraItem"
+      },
+      "LeituraLoteCreate": {
+        "properties": {
+          "cruzamentoId": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Cruzamentoid"
+          },
+          "leituras": {
+            "items": {
+              "$ref": "#/components/schemas/LeituraItem"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Leituras"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cruzamentoId",
+          "leituras"
+        ],
+        "title": "LeituraLoteCreate",
+        "description": "Payload enviado pelo sistema de detecção (RF04).",
+        "examples": [
+          {
+            "cruzamentoId": 1,
+            "leituras": [
+              {
+                "quantidadeVeiculos": 28,
+                "viaId": 1
+              },
+              {
+                "quantidadeVeiculos": 9,
+                "viaId": 2
+              }
+            ]
+          }
+        ]
+      },
+      "LeituraLoteResultado": {
+        "properties": {
+          "cruzamentoId": {
+            "type": "integer",
+            "title": "Cruzamentoid"
+          },
+          "quantidadeRegistrada": {
+            "type": "integer",
+            "title": "Quantidaderegistrada"
+          },
+          "leituras": {
+            "items": {
+              "$ref": "#/components/schemas/LeituraRead"
+            },
+            "type": "array",
+            "title": "Leituras"
+          },
+          "cicloGerado": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CicloGeradoRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cruzamentoId",
+          "quantidadeRegistrada",
+          "leituras",
+          "cicloGerado",
+          "avisos"
+        ],
+        "title": "LeituraLoteResultado"
+      },
+      "LeituraRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "viaId": {
+            "type": "integer",
+            "title": "Viaid"
+          },
+          "quantidadeVeiculos": {
+            "type": "integer",
+            "title": "Quantidadeveiculos"
+          },
+          "dataHora": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Datahora"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "viaId",
+          "quantidadeVeiculos",
+          "dataHora"
+        ],
+        "title": "LeituraRead"
+      },
+      "LeituraViaCreate": {
+        "properties": {
+          "quantidadeVeiculos": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 0.0,
+            "title": "Quantidadeveiculos",
+            "examples": [
+              12
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantidadeVeiculos"
+        ],
+        "title": "LeituraViaCreate"
+      },
+      "ModoOperacao": {
+        "type": "string",
+        "enum": [
+          "adaptativo",
+          "contingencia"
+        ],
+        "title": "ModoOperacao"
+      },
+      "OrigemCiclo": {
+        "type": "string",
+        "enum": [
+          "automatico",
+          "manual"
+        ],
+        "title": "OrigemCiclo"
+      },
+      "ParametrosRead": {
+        "properties": {
+          "duracaoCiclo": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 30.0,
+            "title": "Duracaociclo",
+            "description": "Segundos",
+            "examples": [
+              90
+            ]
+          },
+          "limiteFluxoBaixo": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Limitefluxobaixo",
+            "description": "Veículos por faixa",
+            "examples": [
+              5
+            ]
+          },
+          "limiteFluxoModerado": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Limitefluxomoderado",
+            "description": "Veículos por faixa",
+            "examples": [
+              15
+            ]
+          },
+          "limiteFluxoAlto": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Limitefluxoalto",
+            "description": "Veículos por faixa",
+            "examples": [
+              25
+            ]
+          },
+          "verdeMinimoPadrao": {
+            "type": "integer",
+            "maximum": 300.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Verdeminimopadrao",
+            "description": "Segundos",
+            "examples": [
+              15
+            ]
+          },
+          "verdeMaximoPadrao": {
+            "type": "integer",
+            "maximum": 300.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Verdemaximopadrao",
+            "description": "Segundos",
+            "examples": [
+              60
+            ]
+          },
+          "tempoMaximoSemLeitura": {
+            "type": "integer",
+            "maximum": 86400.0,
+            "minimum": 30.0,
+            "title": "Tempomaximosemleitura",
+            "description": "Segundos sem leitura até registrar falha",
+            "examples": [
+              300
+            ]
+          },
+          "fluxoSaturacaoPorFaixa": {
+            "type": "integer",
+            "maximum": 3000.0,
+            "minimum": 600.0,
+            "title": "Fluxosaturacaoporfaixa",
+            "description": "Webster: veículos/hora por faixa com verde",
+            "examples": [
+              1800
+            ]
+          },
+          "intervaloContagem": {
+            "type": "integer",
+            "maximum": 900.0,
+            "minimum": 10.0,
+            "title": "Intervalocontagem",
+            "description": "Webster: segundos cobertos por cada contagem",
+            "examples": [
+              90
+            ]
+          },
+          "cicloMinimo": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 20.0,
+            "title": "Ciclominimo",
+            "description": "Webster: segundos",
+            "examples": [
+              40
+            ]
+          },
+          "cicloMaximo": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 30.0,
+            "title": "Ciclomaximo",
+            "description": "Webster: segundos",
+            "examples": [
+              150
+            ]
+          },
+          "atualizadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Atualizadoem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "duracaoCiclo",
+          "limiteFluxoBaixo",
+          "limiteFluxoModerado",
+          "limiteFluxoAlto",
+          "verdeMinimoPadrao",
+          "verdeMaximoPadrao",
+          "tempoMaximoSemLeitura",
+          "fluxoSaturacaoPorFaixa",
+          "intervaloContagem",
+          "cicloMinimo",
+          "cicloMaximo",
+          "atualizadoEm"
+        ],
+        "title": "ParametrosRead"
+      },
+      "ParametrosUpdate": {
+        "properties": {
+          "duracaoCiclo": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 30.0,
+            "title": "Duracaociclo",
+            "description": "Segundos",
+            "examples": [
+              90
+            ]
+          },
+          "limiteFluxoBaixo": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Limitefluxobaixo",
+            "description": "Veículos por faixa",
+            "examples": [
+              5
+            ]
+          },
+          "limiteFluxoModerado": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Limitefluxomoderado",
+            "description": "Veículos por faixa",
+            "examples": [
+              15
+            ]
+          },
+          "limiteFluxoAlto": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Limitefluxoalto",
+            "description": "Veículos por faixa",
+            "examples": [
+              25
+            ]
+          },
+          "verdeMinimoPadrao": {
+            "type": "integer",
+            "maximum": 300.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Verdeminimopadrao",
+            "description": "Segundos",
+            "examples": [
+              15
+            ]
+          },
+          "verdeMaximoPadrao": {
+            "type": "integer",
+            "maximum": 300.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Verdemaximopadrao",
+            "description": "Segundos",
+            "examples": [
+              60
+            ]
+          },
+          "tempoMaximoSemLeitura": {
+            "type": "integer",
+            "maximum": 86400.0,
+            "minimum": 30.0,
+            "title": "Tempomaximosemleitura",
+            "description": "Segundos sem leitura até registrar falha",
+            "examples": [
+              300
+            ]
+          },
+          "fluxoSaturacaoPorFaixa": {
+            "type": "integer",
+            "maximum": 3000.0,
+            "minimum": 600.0,
+            "title": "Fluxosaturacaoporfaixa",
+            "description": "Webster: veículos/hora por faixa com verde",
+            "examples": [
+              1800
+            ]
+          },
+          "intervaloContagem": {
+            "type": "integer",
+            "maximum": 900.0,
+            "minimum": 10.0,
+            "title": "Intervalocontagem",
+            "description": "Webster: segundos cobertos por cada contagem",
+            "examples": [
+              90
+            ]
+          },
+          "cicloMinimo": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 20.0,
+            "title": "Ciclominimo",
+            "description": "Webster: segundos",
+            "examples": [
+              40
+            ]
+          },
+          "cicloMaximo": {
+            "type": "integer",
+            "maximum": 300.0,
+            "minimum": 30.0,
+            "title": "Ciclomaximo",
+            "description": "Webster: segundos",
+            "examples": [
+              150
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "duracaoCiclo",
+          "limiteFluxoBaixo",
+          "limiteFluxoModerado",
+          "limiteFluxoAlto",
+          "verdeMinimoPadrao",
+          "verdeMaximoPadrao",
+          "tempoMaximoSemLeitura",
+          "fluxoSaturacaoPorFaixa",
+          "intervaloContagem",
+          "cicloMinimo",
+          "cicloMaximo"
+        ],
+        "title": "ParametrosUpdate"
+      },
+      "PerfilUsuario": {
+        "type": "string",
+        "enum": [
+          "administrador",
+          "operador"
+        ],
+        "title": "PerfilUsuario"
+      },
+      "RegraTemporizacao": {
+        "type": "string",
+        "enum": [
+          "proporcional",
+          "webster"
+        ],
+        "title": "RegraTemporizacao"
+      },
+      "ResumoCiclo": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "dataHoraInicio": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Datahorainicio"
+          },
+          "origem": {
+            "type": "string",
+            "title": "Origem"
+          },
+          "duracaoTotal": {
+            "type": "integer",
+            "title": "Duracaototal"
+          },
+          "totalVeiculos": {
+            "type": "integer",
+            "title": "Totalveiculos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dataHoraInicio",
+          "origem",
+          "duracaoTotal",
+          "totalVeiculos"
+        ],
+        "title": "ResumoCiclo"
+      },
+      "SemaforoCreate": {
+        "properties": {
+          "tempoAmarelo": {
+            "type": "integer",
+            "maximum": 10.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Tempoamarelo",
+            "description": "Segundos",
+            "examples": [
+              3
+            ]
+          },
+          "tempoVermelho": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Tempovermelho",
+            "description": "Vermelho de segurança após o amarelo, em segundos",
+            "default": 0,
+            "examples": [
+              2
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusSemaforo",
+            "default": "ativo"
+          },
+          "tempoMinimoVerde": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 300.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tempominimoverde",
+            "description": "Segundos",
+            "examples": [
+              20
+            ]
+          },
+          "tempoMaximoVerde": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 300.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tempomaximoverde",
+            "description": "Segundos",
+            "examples": [
+              70
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "tempoAmarelo"
+        ],
+        "title": "SemaforoCreate",
+        "description": "Tempos de verde omitidos usam os valores padrão dos parâmetros (RF16)."
+      },
+      "SemaforoRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "viaId": {
+            "type": "integer",
+            "title": "Viaid"
+          },
+          "tempoMinimoVerde": {
+            "type": "integer",
+            "title": "Tempominimoverde"
+          },
+          "tempoMaximoVerde": {
+            "type": "integer",
+            "title": "Tempomaximoverde"
+          },
+          "tempoAmarelo": {
+            "type": "integer",
+            "title": "Tempoamarelo"
+          },
+          "tempoVermelho": {
+            "type": "integer",
+            "title": "Tempovermelho"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusSemaforo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "viaId",
+          "tempoMinimoVerde",
+          "tempoMaximoVerde",
+          "tempoAmarelo",
+          "tempoVermelho",
+          "status"
+        ],
+        "title": "SemaforoRead"
+      },
+      "SemaforoUpdate": {
+        "properties": {
+          "tempoAmarelo": {
+            "type": "integer",
+            "maximum": 10.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Tempoamarelo",
+            "description": "Segundos",
+            "examples": [
+              3
+            ]
+          },
+          "tempoVermelho": {
+            "type": "integer",
+            "maximum": 60.0,
+            "minimum": 0.0,
+            "title": "Tempovermelho",
+            "description": "Vermelho de segurança após o amarelo, em segundos",
+            "default": 0,
+            "examples": [
+              2
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusSemaforo",
+            "default": "ativo"
+          },
+          "tempoMinimoVerde": {
+            "type": "integer",
+            "maximum": 300.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Tempominimoverde",
+            "description": "Segundos",
+            "examples": [
+              20
+            ]
+          },
+          "tempoMaximoVerde": {
+            "type": "integer",
+            "maximum": 300.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Tempomaximoverde",
+            "description": "Segundos",
+            "examples": [
+              70
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "tempoAmarelo",
+          "tempoMinimoVerde",
+          "tempoMaximoVerde"
+        ],
+        "title": "SemaforoUpdate",
+        "description": "PUT substitui todos os tempos e o status do semáforo."
+      },
+      "SituacaoRead": {
+        "properties": {
+          "cruzamentoId": {
+            "type": "integer",
+            "title": "Cruzamentoid"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "status": {
+            "$ref": "#/components/schemas/StatusCruzamento"
+          },
+          "regraTemporizacao": {
+            "$ref": "#/components/schemas/RegraTemporizacao"
+          },
+          "modoOperacao": {
+            "$ref": "#/components/schemas/ModoOperacao"
+          },
+          "consultadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Consultadoem"
+          },
+          "totalVeiculos": {
+            "type": "integer",
+            "title": "Totalveiculos"
+          },
+          "ultimoCiclo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumoCiclo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "falhasAbertas": {
+            "type": "integer",
+            "title": "Falhasabertas"
+          },
+          "vias": {
+            "items": {
+              "$ref": "#/components/schemas/ViaSituacao"
+            },
+            "type": "array",
+            "title": "Vias"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cruzamentoId",
+          "nome",
+          "status",
+          "regraTemporizacao",
+          "modoOperacao",
+          "consultadoEm",
+          "totalVeiculos",
+          "ultimoCiclo",
+          "falhasAbertas",
+          "vias"
+        ],
+        "title": "SituacaoRead",
+        "description": "RF14 — fotografia atual do cruzamento."
+      },
+      "StatusCruzamento": {
+        "type": "string",
+        "enum": [
+          "ativo",
+          "inativo"
+        ],
+        "title": "StatusCruzamento"
+      },
+      "StatusFalha": {
+        "type": "string",
+        "enum": [
+          "aberta",
+          "resolvida"
+        ],
+        "title": "StatusFalha"
+      },
+      "StatusSemaforo": {
+        "type": "string",
+        "enum": [
+          "ativo",
+          "inativo",
+          "manutencao"
+        ],
+        "title": "StatusSemaforo"
+      },
+      "TempoRead": {
+        "properties": {
+          "viaId": {
+            "type": "integer",
+            "title": "Viaid"
+          },
+          "nomeVia": {
+            "type": "string",
+            "title": "Nomevia"
+          },
+          "semaforoId": {
+            "type": "integer",
+            "title": "Semaforoid"
+          },
+          "quantidadeVeiculos": {
+            "type": "integer",
+            "title": "Quantidadeveiculos"
+          },
+          "demandaPercentual": {
+            "type": "number",
+            "title": "Demandapercentual"
+          },
+          "classificacaoFluxo": {
+            "$ref": "#/components/schemas/ClassificacaoFluxo"
+          },
+          "tempoVerde": {
+            "type": "integer",
+            "title": "Tempoverde"
+          },
+          "tempoAmarelo": {
+            "type": "integer",
+            "title": "Tempoamarelo"
+          },
+          "tempoVermelho": {
+            "type": "integer",
+            "title": "Tempovermelho"
+          },
+          "ajusteAplicado": {
+            "$ref": "#/components/schemas/AjusteAplicado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "viaId",
+          "nomeVia",
+          "semaforoId",
+          "quantidadeVeiculos",
+          "demandaPercentual",
+          "classificacaoFluxo",
+          "tempoVerde",
+          "tempoAmarelo",
+          "tempoVermelho",
+          "ajusteAplicado"
+        ],
+        "title": "TempoRead"
+      },
+      "TipoFalha": {
+        "type": "string",
+        "enum": [
+          "sem_leitura",
+          "calculo_indisponivel",
+          "manual"
+        ],
+        "title": "TipoFalha"
+      },
+      "TokenRead": {
+        "properties": {
+          "access_token": {
+            "type": "string",
+            "title": "Access Token"
+          },
+          "token_type": {
+            "type": "string",
+            "title": "Token Type",
+            "default": "bearer"
+          },
+          "expires_in": {
+            "type": "integer",
+            "title": "Expires In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "access_token",
+          "expires_in"
+        ],
+        "title": "TokenRead",
+        "description": "Formato OAuth2 (snake_case), exigido pelo botão Authorize do Swagger."
+      },
+      "UltimaLeitura": {
+        "properties": {
+          "quantidadeVeiculos": {
+            "type": "integer",
+            "title": "Quantidadeveiculos"
+          },
+          "dataHora": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Datahora"
+          }
+        },
+        "type": "object",
+        "required": [
+          "quantidadeVeiculos",
+          "dataHora"
+        ],
+        "title": "UltimaLeitura"
+      },
+      "UsuarioCreate": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Nome"
+          },
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "pattern": "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$",
+            "title": "Email",
+            "examples": [
+              "operador@gsa.local"
+            ]
+          },
+          "senha": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 8,
+            "title": "Senha"
+          },
+          "perfil": {
+            "$ref": "#/components/schemas/PerfilUsuario"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "email",
+          "senha",
+          "perfil"
+        ],
+        "title": "UsuarioCreate"
+      },
+      "UsuarioRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "perfil": {
+            "$ref": "#/components/schemas/PerfilUsuario"
+          },
+          "ativo": {
+            "type": "boolean",
+            "title": "Ativo"
+          },
+          "criadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criadoem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "perfil",
+          "ativo",
+          "criadoEm"
+        ],
+        "title": "UsuarioRead"
+      },
+      "VerificacaoFalhasRead": {
+        "properties": {
+          "verificadoEm": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Verificadoem"
+          },
+          "novasFalhas": {
+            "items": {
+              "$ref": "#/components/schemas/FalhaRead"
+            },
+            "type": "array",
+            "title": "Novasfalhas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verificadoEm",
+          "novasFalhas"
+        ],
+        "title": "VerificacaoFalhasRead"
+      },
+      "ViaCreate": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nome",
+            "examples": [
+              "Av. Principal — sentido norte"
+            ]
+          },
+          "direcao": {
+            "$ref": "#/components/schemas/Direcao"
+          },
+          "quantidadeFaixas": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Quantidadefaixas",
+            "examples": [
+              2
+            ]
+          },
+          "estagio": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estagio",
+            "description": "Vias com o mesmo estágio recebem verde juntas; vazio = estágio próprio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "direcao",
+          "quantidadeFaixas"
+        ],
+        "title": "ViaCreate"
+      },
+      "ViaIgnorada": {
+        "properties": {
+          "viaId": {
+            "type": "integer",
+            "title": "Viaid"
+          },
+          "motivo": {
+            "type": "string",
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "viaId",
+          "motivo"
+        ],
+        "title": "ViaIgnorada"
+      },
+      "ViaRead": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "direcao": {
+            "$ref": "#/components/schemas/Direcao"
+          },
+          "quantidadeFaixas": {
+            "type": "integer",
+            "title": "Quantidadefaixas"
+          },
+          "estagio": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estagio"
+          },
+          "cruzamentoId": {
+            "type": "integer",
+            "title": "Cruzamentoid"
+          },
+          "semaforo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SemaforoRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "direcao",
+          "quantidadeFaixas",
+          "estagio",
+          "cruzamentoId"
+        ],
+        "title": "ViaRead"
+      },
+      "ViaSituacao": {
+        "properties": {
+          "viaId": {
+            "type": "integer",
+            "title": "Viaid"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "direcao": {
+            "$ref": "#/components/schemas/Direcao"
+          },
+          "quantidadeFaixas": {
+            "type": "integer",
+            "title": "Quantidadefaixas"
+          },
+          "estagio": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estagio"
+          },
+          "semaforoId": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Semaforoid"
+          },
+          "statusSemaforo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StatusSemaforo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ultimaLeitura": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UltimaLeitura"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "leituraDesatualizada": {
+            "type": "boolean",
+            "title": "Leituradesatualizada"
+          },
+          "classificacaoFluxo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassificacaoFluxo"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tempoVerdeRecomendado": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tempoverderecomendado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "viaId",
+          "nome",
+          "direcao",
+          "quantidadeFaixas",
+          "estagio",
+          "semaforoId",
+          "statusSemaforo",
+          "ultimaLeitura",
+          "leituraDesatualizada",
+          "classificacaoFluxo",
+          "tempoVerdeRecomendado"
+        ],
+        "title": "ViaSituacao"
+      },
+      "ViaUpdate": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nome",
+            "examples": [
+              "Av. Principal — sentido norte"
+            ]
+          },
+          "direcao": {
+            "$ref": "#/components/schemas/Direcao"
+          },
+          "quantidadeFaixas": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Quantidadefaixas",
+            "examples": [
+              2
+            ]
+          },
+          "estagio": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 8.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estagio",
+            "description": "Vias com o mesmo estágio recebem verde juntas; vazio = estágio próprio"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "direcao",
+          "quantidadeFaixas"
+        ],
+        "title": "ViaUpdate",
+        "description": "PUT substitui todos os campos editáveis da via."
+      }
+    },
+    "securitySchemes": {
+      "OAuth2PasswordBearer": {
+        "type": "oauth2",
+        "description": "Login com e-mail e senha (perfis administrador e operador).",
+        "flows": {
+          "password": {
+            "scopes": {},
+            "tokenUrl": "auth/login"
+          }
+        }
+      },
+      "APIKeyHeader": {
+        "type": "apiKey",
+        "description": "Chave do sistema de detecção de veículos, usada no envio de leituras.",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Autenticação",
+      "description": "Login, usuário logado e cadastro de usuários."
+    },
+    {
+      "name": "Cruzamentos",
+      "description": "Cadastro, consulta, ativação e desativação."
+    },
+    {
+      "name": "Vias",
+      "description": "Vias que compõem cada cruzamento."
+    },
+    {
+      "name": "Semáforos",
+      "description": "Semáforo de cada via e seus tempos configurados."
+    },
+    {
+      "name": "Leituras de tráfego",
+      "description": "Contagens de veículos recebidas por via."
+    },
+    {
+      "name": "Ciclos semafóricos",
+      "description": "Cálculo, gravação e histórico de ciclos."
+    },
+    {
+      "name": "Consultas",
+      "description": "Situação atual e histórico de trânsito."
+    },
+    {
+      "name": "Parâmetros",
+      "description": "Configuração do algoritmo de temporização."
+    },
+    {
+      "name": "Falhas",
+      "description": "Ausência de leituras e outras situações anormais."
+    },
+    {
+      "name": "Tempo real",
+      "description": "Eventos (SSE) para o painel ao vivo em /painel."
+    },
+    {
+      "name": "Sistema",
+      "description": "Verificação de funcionamento da API."
+    }
+  ]
+}

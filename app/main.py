@@ -40,8 +40,10 @@ Backend do **Sistema de Gestão Semafórica Adaptativa**: recebe a contagem de v
 (enviada por um sistema externo de visão computacional, ex.: YOLO), aplica regras de negócio
 configuráveis e calcula o tempo de verde recomendado para cada semáforo do cruzamento.
 
-A decisão **não usa inteligência artificial**: o tempo de verde disponível é distribuído de forma
-proporcional à demanda, respeitando os tempos mínimo e máximo de cada semáforo.
+A decisão **não usa inteligência artificial**: o tempo de verde é distribuído entre os estágios pela
+regra proporcional (a do documento de requisitos) ou pela regra de Webster, respeitando os tempos
+mínimo e máximo de cada semáforo. Sem leituras recentes, o cruzamento passa ao plano fixo de
+segurança. Novos ciclos, leituras e falhas também são publicados em tempo real em `GET /eventos`.
 
 **Autenticação:** consultas (GET) são abertas. Cadastros e parâmetros exigem o perfil
 *administrador*; cálculo manual de ciclo e tratamento de falhas aceitam *operador*. Use

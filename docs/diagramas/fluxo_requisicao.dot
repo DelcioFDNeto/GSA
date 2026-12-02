@@ -1,0 +1,24 @@
+// Fluxo de uma requisição na API (versão 1.2)
+// Gerar imagem: dot -Tpng -Gdpi=200 fluxo_requisicao.dot -o ../img/fluxo_requisicao.png
+digraph Requisicao {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.3, ranksep=0.35, bgcolor="white", pad=0.25];
+  node  [fontname="DejaVu Sans", fontsize=10, shape=box, style="rounded,filled", color="#37474F",
+         fillcolor="#E3F2FD", margin="0.12,0.06"];
+  edge  [fontname="DejaVu Sans", fontsize=9, color="#37474F", arrowsize=0.7];
+
+  cli  [label="Cliente\n(detecção, painel,\nSwagger)", fillcolor="#C8E6C9"];
+  rota [label="Uvicorn + FastAPI\nroteamento"];
+  dep  [label="Dependências\nsessão do banco\nJWT / X-API-Key / perfil", fillcolor="#FFE0B2"];
+  val  [label="Validação\nPydantic (schemas)", fillcolor="#FFE0B2"];
+  ctl  [label="Rota (controller)\napp/api/routes"];
+  svc  [label="Service\nregras de negócio"];
+  mot  [label="Motor de cálculo\napp/motor", fillcolor="#D1C4E9"];
+  rep  [label="Repository\nSQLAlchemy"];
+  db   [label="SQLite /\nPostgreSQL", shape=cylinder, fillcolor="#ECEFF1", style=filled];
+  err  [label="Tratamento de erros\nJSON padronizado\n400 · 401 · 403 · 404 · 500", fillcolor="#FFCDD2"];
+
+  cli -> rota -> dep -> val -> ctl -> svc;
+  svc -> mot; svc -> rep -> db;
+  {dep val svc} -> err [style=dashed, arrowhead=vee];
+  err -> cli [style=dashed, label=" resposta de erro", constraint=false];
+}

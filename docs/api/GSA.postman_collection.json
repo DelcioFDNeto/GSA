@@ -1,0 +1,1637 @@
+{
+  "info": {
+    "name": "GSA — Gestão Semafórica Adaptativa",
+    "description": "Gerada por scripts/exportar_api.py a partir da especificação OpenAPI da API (versão 1.2.0). Com o banco do scripts.seed, rode a pasta 'Cenários de teste' em ordem.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "email",
+      "value": "admin@gsa.local"
+    },
+    {
+      "key": "senha",
+      "value": "admin123"
+    },
+    {
+      "key": "chaveApi",
+      "value": "defina-a-mesma-GSA_CHAVE_API_DETECCAO"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Cenários de teste",
+      "item": [
+        {
+          "name": "Login (guarda o token)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "OAuth2 password flow: e-mail no campo username.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{email}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{senha}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"login aceito (200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "1. Lote do exemplo do documento (201, verdes 60 s e 20 s)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/leituras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "leituras"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cruzamentoId\": 1,\n  \"leituras\": [\n    {\n      \"viaId\": 1,\n      \"quantidadeVeiculos\": 30\n    },\n    {\n      \"viaId\": 2,\n      \"quantidadeVeiculos\": 10\n    }\n  ]\n}"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "X-API-Key",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{chaveApi}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status esperado (201)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([201]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Situação atual do cruzamento (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/situacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "situacao"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status esperado (200)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Histórico de ciclos (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/ciclos?limite=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "ciclos"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ],
+              "query": [
+                {
+                  "key": "limite",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status esperado (200)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([200]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Lote sem chave nem token (401)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/leituras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "leituras"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cruzamentoId\": 1,\n  \"leituras\": [\n    {\n      \"viaId\": 1,\n      \"quantidadeVeiculos\": 30\n    },\n    {\n      \"viaId\": 2,\n      \"quantidadeVeiculos\": 10\n    }\n  ]\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status esperado (401)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([401]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Lote com quantidade negativa (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/leituras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "leituras"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cruzamentoId\": 1,\n  \"leituras\": [\n    {\n      \"viaId\": 1,\n      \"quantidadeVeiculos\": -3\n    }\n  ]\n}"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "X-API-Key",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{chaveApi}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status esperado (400)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([400]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Cruzamento inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/9999/situacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                "9999",
+                "situacao"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status esperado (404)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([404]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Alterar parâmetros sem ser administrador (401)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/parametros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "parametros"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"duracaoCiclo\": 90\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status esperado (401)\", function () {",
+                  "  pm.expect(pm.response.code).to.be.oneOf([401]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Autenticação",
+      "item": [
+        {
+          "name": "Login (guarda o token)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "OAuth2 password flow: e-mail no campo username.",
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "username",
+                  "value": "{{email}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{senha}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"login aceito (200)\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Usuário logado",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar usuários",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cadastrar usuário",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/usuarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "usuarios"
+              ]
+            },
+            "description": "Cadastra administrador ou operador. Perfil administrador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"texto\",\n  \"email\": \"operador@gsa.local\",\n  \"senha\": \"texto\",\n  \"perfil\": \"administrador\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cruzamentos",
+      "item": [
+        {
+          "name": "Listar cruzamentos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos"
+              ]
+            },
+            "description": "Lista os cruzamentos, opcionalmente filtrando por status."
+          }
+        },
+        {
+          "name": "Cadastrar cruzamento",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos"
+              ]
+            },
+            "description": "RF01 — cadastra um cruzamento. Perfil administrador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Av. Principal x Rua Secundária\",\n  \"latitude\": -15.7939,\n  \"longitude\": -47.8828,\n  \"status\": \"ativo\",\n  \"duracaoCiclo\": 1,\n  \"regraTemporizacao\": \"proporcional\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhar cruzamento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Detalha um cruzamento com suas vias e semáforos."
+          }
+        },
+        {
+          "name": "Atualizar cruzamento",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Atualiza os dados do cruzamento. Perfil administrador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Av. Principal x Rua Secundária\",\n  \"latitude\": -15.7939,\n  \"longitude\": -47.8828,\n  \"status\": \"ativo\",\n  \"duracaoCiclo\": 1,\n  \"regraTemporizacao\": \"proporcional\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Excluir cruzamento (desativação lógica)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF17 — a exclusão é lógica: o cruzamento fica inativo e o histórico é preservado.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ativar cruzamento",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/ativar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "ativar"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF17 — reativa o cruzamento. Perfil administrador.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Desativar cruzamento",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/desativar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "desativar"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF17 — desativa o cruzamento sem apagar registros. Perfil administrador.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Vias",
+      "item": [
+        {
+          "name": "Listar vias",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/vias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "vias"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Lista as vias do cruzamento com seus semáforos."
+          }
+        },
+        {
+          "name": "Cadastrar via",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/vias",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "vias"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF02 — cadastra uma via no cruzamento. Perfil administrador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Av. Principal — sentido norte\",\n  \"direcao\": \"norte\",\n  \"quantidadeFaixas\": 2,\n  \"estagio\": 1\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhar via",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vias/:via_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vias",
+                ":via_id"
+              ],
+              "variable": [
+                {
+                  "key": "via_id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar via",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vias/:via_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vias",
+                ":via_id"
+              ],
+              "variable": [
+                {
+                  "key": "via_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Av. Principal — sentido norte\",\n  \"direcao\": \"norte\",\n  \"quantidadeFaixas\": 2,\n  \"estagio\": 1\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Semáforos",
+      "item": [
+        {
+          "name": "Obter semáforo da via",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vias/:via_id/semaforo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vias",
+                ":via_id",
+                "semaforo"
+              ],
+              "variable": [
+                {
+                  "key": "via_id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cadastrar semáforo da via",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vias/:via_id/semaforo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vias",
+                ":via_id",
+                "semaforo"
+              ],
+              "variable": [
+                {
+                  "key": "via_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF03 — cadastra o semáforo da via (um por via). Tempos de verde omitidos usam os\nvalores padrão dos parâmetros. Perfil administrador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tempoAmarelo\": 3,\n  \"tempoVermelho\": 2,\n  \"status\": \"ativo\",\n  \"tempoMinimoVerde\": 20,\n  \"tempoMaximoVerde\": 70\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar semáforos do cruzamento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/semaforos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "semaforos"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detalhar semáforo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/semaforos/:semaforo_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "semaforos",
+                ":semaforo_id"
+              ],
+              "variable": [
+                {
+                  "key": "semaforo_id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Atualizar semáforo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/semaforos/:semaforo_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "semaforos",
+                ":semaforo_id"
+              ],
+              "variable": [
+                {
+                  "key": "semaforo_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Atualiza tempos mínimo/máximo de verde, amarelo, vermelho e status.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tempoAmarelo\": 3,\n  \"tempoVermelho\": 2,\n  \"status\": \"ativo\",\n  \"tempoMinimoVerde\": 20,\n  \"tempoMaximoVerde\": 70\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Leituras de tráfego",
+      "item": [
+        {
+          "name": "Listar leituras do cruzamento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/leituras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "leituras"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF15 — histórico de leituras do cruzamento, da mais recente para a mais antiga."
+          }
+        },
+        {
+          "name": "Receber leituras do cruzamento (lote)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/leituras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "leituras"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF04/RF05/RF12 — recebe as contagens do sistema de detecção, grava cada leitura e gera\num novo ciclo semafórico. Autenticação: cabeçalho `X-API-Key` ou token Bearer.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cruzamentoId\": 1,\n  \"leituras\": [\n    {\n      \"quantidadeVeiculos\": 28,\n      \"viaId\": 1\n    },\n    {\n      \"quantidadeVeiculos\": 9,\n      \"viaId\": 2\n    }\n  ]\n}"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "X-API-Key",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{chaveApi}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Listar leituras da via",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/vias/:via_id/leituras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vias",
+                ":via_id",
+                "leituras"
+              ],
+              "variable": [
+                {
+                  "key": "via_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF15 — leituras da via, da mais recente para a mais antiga."
+          }
+        },
+        {
+          "name": "Registrar leitura de uma via",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/vias/:via_id/leituras",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "vias",
+                ":via_id",
+                "leituras"
+              ],
+              "variable": [
+                {
+                  "key": "via_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF05 — registra a contagem de uma única via (não gera ciclo).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantidadeVeiculos\": 12\n}"
+            },
+            "auth": {
+              "type": "apikey",
+              "apikey": [
+                {
+                  "key": "key",
+                  "value": "X-API-Key",
+                  "type": "string"
+                },
+                {
+                  "key": "value",
+                  "value": "{{chaveApi}}",
+                  "type": "string"
+                },
+                {
+                  "key": "in",
+                  "value": "header",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ciclos semafóricos",
+      "item": [
+        {
+          "name": "Calcular e gerar ciclo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/calcular-ciclo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "calcular-ciclo"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF06–RF12 — calcula demanda, classificação e tempos de verde a partir da última leitura\nde cada via e grava o novo ciclo (201). Com `simular=true` devolve apenas a prévia (200).\nPerfis administrador e operador.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Histórico de ciclos do cruzamento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/ciclos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "ciclos"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF13 — ciclos calculados, do mais recente para o mais antigo."
+          }
+        },
+        {
+          "name": "Detalhar ciclo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/ciclos/:ciclo_id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "ciclos",
+                ":ciclo_id"
+              ],
+              "variable": [
+                {
+                  "key": "ciclo_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF13 — ciclo com horário, veículos, tempos calculados e regra aplicada."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultas",
+      "item": [
+        {
+          "name": "Situação atual do cruzamento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/situacao",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "situacao"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF14 — veículos atuais, classificação de fluxo, tempo de verde recomendado, última\nleitura de cada via e falhas abertas."
+          }
+        },
+        {
+          "name": "Histórico de trânsito do cruzamento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/historico",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "historico"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF15 — leituras e ciclos do período resumidos por via (média, mínimo e máximo)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Parâmetros",
+      "item": [
+        {
+          "name": "Consultar parâmetros do algoritmo",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/parametros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "parametros"
+              ]
+            },
+            "description": "RF16 — faixas de fluxo, verde mínimo/máximo padrão, duração do ciclo e limite de tempo\nsem leitura."
+          }
+        },
+        {
+          "name": "Alterar parâmetros do algoritmo",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/parametros",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "parametros"
+              ]
+            },
+            "description": "RF16 — novos valores valem para os próximos cálculos. Perfil administrador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"duracaoCiclo\": 90,\n  \"limiteFluxoBaixo\": 5,\n  \"limiteFluxoModerado\": 15,\n  \"limiteFluxoAlto\": 25,\n  \"verdeMinimoPadrao\": 15,\n  \"verdeMaximoPadrao\": 60,\n  \"tempoMaximoSemLeitura\": 300,\n  \"fluxoSaturacaoPorFaixa\": 1800,\n  \"intervaloContagem\": 90,\n  \"cicloMinimo\": 40,\n  \"cicloMaximo\": 150\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Falhas",
+      "item": [
+        {
+          "name": "Listar falhas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/falhas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "falhas"
+              ]
+            },
+            "description": "RF18 — falhas e situações anormais, das mais recentes para as mais antigas."
+          }
+        },
+        {
+          "name": "Listar falhas do cruzamento",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/falhas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "falhas"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Registrar falha manualmente",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/cruzamentos/:cruzamento_id/falhas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "cruzamentos",
+                ":cruzamento_id",
+                "falhas"
+              ],
+              "variable": [
+                {
+                  "key": "cruzamento_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "RF18 — registro de situação anormal pelo operador.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"viaId\": 1,\n  \"descricao\": \"Câmera obstruída por árvore\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Resolver falha",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/falhas/:falha_id/resolver",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "falhas",
+                ":falha_id",
+                "resolver"
+              ],
+              "variable": [
+                {
+                  "key": "falha_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"observacao\": \"texto\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Verificar ausência de leituras agora",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/falhas/verificar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "falhas",
+                "verificar"
+              ]
+            },
+            "description": "RF18 — executa na hora a mesma verificação que a API faz periodicamente.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tempo real",
+      "item": [
+        {
+          "name": "Eventos em tempo real (SSE)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/eventos",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "eventos"
+              ]
+            },
+            "description": "Server-Sent Events com novos ciclos (`ciclo`), leituras (`leituras`) e falhas (`falha`).\nUsado pelo painel em /painel; consumível com `EventSource` no navegador."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Sistema",
+      "item": [
+        {
+          "name": "Verificar saúde da API",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": "Confirma que a API está no ar e que o banco de dados responde."
+          }
+        }
+      ]
+    }
+  ]
+}
